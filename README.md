@@ -119,11 +119,11 @@ This project is part of the Software Testing and Verification course at SUTD. Th
 
 STV Group 4 - Software Testing and Verification, ISTD
 
-Asli Robin Rufo (1007212)
-Ernest Tan Wei Yan (1006883)
-Foo Chuan Tian (1006854)
-James Bryan Budiono (1007150)
-Magnus Yunus (1008475)
+- Asli Robin Rufo (1007212)
+- Ernest Tan Wei Yan (1006883)
+- Foo Chuan Tian (1006854)
+- James Bryan Budiono (1007150)
+- Magnus Yunus (1008475)
 
 ## License
 
