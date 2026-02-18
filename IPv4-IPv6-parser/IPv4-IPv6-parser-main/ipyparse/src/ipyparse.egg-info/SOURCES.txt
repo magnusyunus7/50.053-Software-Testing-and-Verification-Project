@@ -1,0 +1,13 @@
+MANIFEST.in
+lgpl.txt
+setup.py
+src/ipyparse/__init__.py
+src/ipyparse/ipv4.py
+src/ipyparse/ipv6.py
+src/ipyparse.egg-info/PKG-INFO
+src/ipyparse.egg-info/SOURCES.txt
+src/ipyparse.egg-info/dependency_links.txt
+src/ipyparse.egg-info/top_level.txt
+src/ipyparse/test/__init__.py
+src/ipyparse/test/test_ipv4.py
+src/ipyparse/test/test_ipv6.py
