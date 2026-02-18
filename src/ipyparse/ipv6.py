@@ -24,7 +24,7 @@ from pyparsing import StringEnd
 from pyparsing import StringStart
 from pyparsing import Word
 
-from ipparse.ipv4 import IPv4_in_IPv6
+from ipyparse.ipv4 import IPv4_in_IPv6
 
 dwspc = ParserElement.DEFAULT_WHITE_CHARS
 ParserElement.setDefaultWhitespaceChars('')

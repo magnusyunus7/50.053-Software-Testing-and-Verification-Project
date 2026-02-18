@@ -1,0 +1,20 @@
+Metadata-Version: 2.4
+Name: ipyparse
+Version: 0.1
+Home-page: https://github.com/jcollie/ipyparse
+Author: Jeffrey C. Ollie
+Author-email: jeff@ocjtech.us
+License: LGPLv3+
+Classifier: License :: OSI Approved :: GNU Library or Lesser General Public License (LGPL)
+Classifier: Development Status :: 3 - Alpha
+Classifier: Intended Audience :: Developers
+Classifier: Programming Language :: Python
+Classifier: Programming Language :: Python :: 2.7
+Classifier: Topic :: Software Development :: Libraries :: Python Modules
+Requires: pyparsing
+Dynamic: author
+Dynamic: author-email
+Dynamic: classifier
+Dynamic: home-page
+Dynamic: license
+Dynamic: requires

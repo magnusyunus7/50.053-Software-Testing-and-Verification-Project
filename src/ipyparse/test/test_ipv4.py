@@ -18,8 +18,8 @@
 # along with IPyParse.  If not, see <http://www.gnu.org/licenses/>.
 
 import unittest
-from ipparse.ipv4 import IPv4
-from ipparse.ipv4 import Octet
+from ipyparse.ipv4 import IPv4
+from ipyparse.ipv4 import Octet
 
 class TestIPv4(unittest.TestCase):
     def test_octet_1(self):

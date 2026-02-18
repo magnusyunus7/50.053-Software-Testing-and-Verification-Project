@@ -19,7 +19,7 @@
 
 import unittest
 from pyparsing import ParseException
-from ipparse.ipv6 import IPv6_WholeString
+from ipyparse.ipv6 import IPv6_WholeString
 
 good = [(0, '::127.0.0.1', 2130706433),
         (1, '::1', 1),
