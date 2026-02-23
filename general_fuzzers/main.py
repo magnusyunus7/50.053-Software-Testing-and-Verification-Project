@@ -1,3 +1,13 @@
+def AssignEnergy(t):
+    return 60
+
+def ChooseNext(SeedQ):
+    pass
+
+def IsInteresting(t_prime):
+    return False
+
+
 def main():
     pass
 
