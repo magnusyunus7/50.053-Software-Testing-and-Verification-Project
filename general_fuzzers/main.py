@@ -3,7 +3,7 @@ import os
 import multiprocessing
 
 def AssignEnergy(t):
-    return 1
+    return 5
 
 def ChooseNext(SeedQ):
     pass
@@ -20,7 +20,10 @@ def main():
     FailureQ = []
     SeedQ = []
     ResultList = []
+    TimestampList = []
+    MutationList = []
 
+    cwd = os.getcwd()
     relative_path = "../IPv4-IPv6-parser/IPv4-IPv6-parser-main/bin"
 
     testcases_ipv4 = ip_fuzzer.ipv4_seeds()
@@ -39,10 +42,31 @@ def main():
             while t_prime in t_prime_ls:
                 t_prime = mutation_func(t)
             t_prime_ls.append(t_prime)
-        processor = multiprocessing.Pool()
-        results = processor.map(run_exe, t_prime_ls)
-        ResultList += results
-
+        with multiprocessing.Pool(processes=multiprocessing.cpu_count()) as pool: 
+            results = pool.map(run_exe, t_prime_ls)
+        for result in results:
+            ResultList += [result[0]]
+            TimestampList += [result[1]]
+        MutationList += t_prime_ls
+        #print(len(ResultList))
+    os.chdir(cwd)
+    if not os.path.exists("logs"):
+        os.mkdir("logs")
+    os.chdir("logs")
+    with open("tracebacks.log", "a") as outfile:
+        out_str = ""
+        for i in range(len(ResultList)):
+            err = ResultList[i].stderr.decode("utf-8")
+            time_str = TimestampList[i]
+            if err:
+                out_str += "="*100
+                out_str += f"\nTimestamp: {time_str}\n"
+                out_str += f"Input: {MutationList[i]}\n"
+                out_str += "\nTraceback:\n"
+                out_str += err
+                out_str += "\n\n"
+            #print(out_str)
+        outfile.write(out_str)
 
 if __name__ == "__main__":
     main()

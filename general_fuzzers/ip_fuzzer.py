@@ -3,6 +3,7 @@ import os
 import subprocess
 import multiprocessing
 import random
+import datetime
 
 def ipv4_seeds():
     with open("testcases_ipv4.txt", "r") as infile_ipv4:
@@ -21,10 +22,11 @@ def run_ipv4_parser(address):
     
     print(f"Testing {address}...")
     #os.chdir(relative_path)
+    current_time = datetime.datetime.now()
     result = subprocess.run([f"./{ipv4_exe_path}", "--ipstr", address], capture_output=True)
     #print(f"STDOUT {address}:\n{result.stdout}")
     #print(f"STDERR {address}:\n{result.stderr}")
-    print(f"{address} code: {result.returncode}")
+    #print(f"{address} code: {result.returncode}")
     '''
     if "Exception" in str(result.stdout):
         print(f"{address} failed!")
@@ -32,7 +34,7 @@ def run_ipv4_parser(address):
         print(f"{address} success!")
     '''
 
-    return result
+    return result, current_time
 
 def assign_executables(os_str):
     match os_str:

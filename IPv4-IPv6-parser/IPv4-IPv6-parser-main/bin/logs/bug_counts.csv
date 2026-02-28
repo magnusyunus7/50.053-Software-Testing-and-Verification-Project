@@ -1,7 +1,12 @@
 bug_type,exc_type,exc_message,filename,lineno,count
-bonus,AttributeError,'NoneType' object has no attribute 'expandtabs',pyparsing/core.py,1326,1
-functional,FunctionalBug,Invalid ipv4 calculation.,buggy_ipyparse/ipv4_stv.py,134,6
-invalidity,InvalidityBug,One of the octets are empty,buggy_ipyparse/ipv4_stv.py,80,3
-invalidity,ParseException,"Expected '.', found '1'  (at char 10), (line:1, col:11)",pyparsing/core.py,1340,2
-invalidity,ParseException,"Expected '.', found '2'  (at char 8), (line:1, col:9)",pyparsing/core.py,1340,3
-validity,ParseException,"Expected '.', found '5'  (at char 2), (line:1, col:3)",pyparsing/core.py,1340,2
+bonus,AttributeError,'NoneType' object has no attribute 'expandtabs',pyparsing/core.py,1326.0,1.0
+functional,FunctionalBug,Invalid ipv4 calculation.,buggy_ipyparse/ipv4_stv.py,134.0,53.0
+invalidity,InvalidityBug,One of the octets are empty,buggy_ipyparse/ipv4_stv.py,80.0,8.0
+invalidity,ParseException,"Expected '.', found '1'  (at char 10), (line:1, col:11)",pyparsing/core.py,1340.0,21.0
+invalidity,ParseException,"Expected '.', found '2'  (at char 8), (line:1, col:9)",pyparsing/core.py,1340.0,24.0
+invalidity,ParseException,"Expected '.', found '6'  (at char 5), (line:1, col:6)",pyparsing/core.py,1340.0,1.0
+invalidity,ParseException,"Expected '.', found '6'  (at char 6), (line:1, col:7)",pyparsing/core.py,1340.0,1.0
+invalidity,ParseException,"Expected end of text, found '.'  (at char 7), (line:1, col:8)",pyparsing/core.py,1340.0,1.0
+validity,ParseException,"Expected '.', found '5'  (at char 2), (line:1, col:3)",pyparsing/core.py,1340.0,22.0
+validity,ParseException,"Expected '.', found '5'  (at char 6), (line:1, col:7)",pyparsing/core.py,1340.0,1.0
+validity,ParseException,"Expected '.', found '5'  (at char 8), (line:1, col:9)",pyparsing/core.py,1340.0,2.0
