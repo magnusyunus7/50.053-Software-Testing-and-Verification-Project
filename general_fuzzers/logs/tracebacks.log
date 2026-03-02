@@ -560,3 +560,913 @@ Traceback (most recent call last):
 pyparsing.exceptions.ParseException: Expected '.', found '5'  (at char 2), (line:1, col:3)
 
 
+====================================================================================================
+Timestamp: 2026-03-01 19:29:33.915117
+Input: 2001:0db8:0000:0000:0000:ff00:0042:8329
+
+Traceback:
+Traceback (most recent call last):
+  File "ipv6_parser_stv.py", line 2, in <module>
+  File "pyimod02_importers.py", line 457, in exec_module
+  File "buggy_ipyparse\ipv6_mstv.py", line 20, in <module>
+ModuleNotFoundError: No module named 'pyparsing'
+[PYI-6072:ERROR] Failed to execute script 'ipv6_parser_stv' due to unhandled exception!
+
+
+====================================================================================================
+Timestamp: 2026-03-01 19:29:33.920683
+Input: 2001:0db8:0000:0000:0000:ff00:0042:::8329
+
+Traceback:
+Traceback (most recent call last):
+  File "ipv6_parser_stv.py", line 2, in <module>
+  File "pyimod02_importers.py", line 457, in exec_module
+  File "buggy_ipyparse\ipv6_mstv.py", line 20, in <module>
+ModuleNotFoundError: No module named 'pyparsing'
+[PYI-16888:ERROR] Failed to execute script 'ipv6_parser_stv' due to unhandled exception!
+
+
+====================================================================================================
+Timestamp: 2026-03-01 19:29:33.930255
+Input: 2001:0db8:0000:0000:0000::ff00:0042:8329
+
+Traceback:
+Traceback (most recent call last):
+  File "ipv6_parser_stv.py", line 2, in <module>
+  File "pyimod02_importers.py", line 457, in exec_module
+  File "buggy_ipyparse\ipv6_mstv.py", line 20, in <module>
+ModuleNotFoundError: No module named 'pyparsing'
+[PYI-6024:ERROR] Failed to execute script 'ipv6_parser_stv' due to unhandled exception!
+
+
+====================================================================================================
+Timestamp: 2026-03-01 19:29:33.931260
+Input: 2001:0db8:0000:0000:0000:ff00:0042::8329
+
+Traceback:
+Traceback (most recent call last):
+  File "ipv6_parser_stv.py", line 2, in <module>
+  File "pyimod02_importers.py", line 457, in exec_module
+  File "buggy_ipyparse\ipv6_mstv.py", line 20, in <module>
+ModuleNotFoundError: No module named 'pyparsing'
+[PYI-11716:ERROR] Failed to execute script 'ipv6_parser_stv' due to unhandled exception!
+
+
+====================================================================================================
+Timestamp: 2026-03-01 19:29:33.933257
+Input: 2001:::0db8:0000:0000:0000:ff00:0042:8329
+
+Traceback:
+Traceback (most recent call last):
+  File "ipv6_parser_stv.py", line 2, in <module>
+  File "pyimod02_importers.py", line 457, in exec_module
+  File "buggy_ipyparse\ipv6_mstv.py", line 20, in <module>
+ModuleNotFoundError: No module named 'pyparsing'
+[PYI-17636:ERROR] Failed to execute script 'ipv6_parser_stv' due to unhandled exception!
+
+
+====================================================================================================
+Timestamp: 2026-03-01 19:29:37.058440
+Input: 2001:db8:0:0:0:0:192.0.2.33
+
+Traceback:
+Traceback (most recent call last):
+  File "ipv6_parser_stv.py", line 2, in <module>
+  File "pyimod02_importers.py", line 457, in exec_module
+  File "buggy_ipyparse\ipv6_mstv.py", line 20, in <module>
+ModuleNotFoundError: No module named 'pyparsing'
+[PYI-1600:ERROR] Failed to execute script 'ipv6_parser_stv' due to unhandled exception!
+
+
+====================================================================================================
+Timestamp: 2026-03-01 19:29:37.092733
+Input: 2001:db8:0:0:0:0:67eb:192.0.2.33
+
+Traceback:
+Traceback (most recent call last):
+  File "ipv6_parser_stv.py", line 2, in <module>
+  File "pyimod02_importers.py", line 457, in exec_module
+  File "buggy_ipyparse\ipv6_mstv.py", line 20, in <module>
+ModuleNotFoundError: No module named 'pyparsing'
+[PYI-13784:ERROR] Failed to execute script 'ipv6_parser_stv' due to unhandled exception!
+
+
+====================================================================================================
+Timestamp: 2026-03-01 19:29:37.101277
+Input: 2001:db8:0:0:0:0:cccc:192.0.2.33
+
+Traceback:
+Traceback (most recent call last):
+  File "ipv6_parser_stv.py", line 2, in <module>
+  File "pyimod02_importers.py", line 457, in exec_module
+  File "buggy_ipyparse\ipv6_mstv.py", line 20, in <module>
+ModuleNotFoundError: No module named 'pyparsing'
+[PYI-9736:ERROR] Failed to execute script 'ipv6_parser_stv' due to unhandled exception!
+
+
+====================================================================================================
+Timestamp: 2026-03-01 19:29:37.116889
+Input: 2001:db8:0:0::0:0:192.0.2.33
+
+Traceback:
+Traceback (most recent call last):
+  File "ipv6_parser_stv.py", line 2, in <module>
+  File "pyimod02_importers.py", line 457, in exec_module
+  File "buggy_ipyparse\ipv6_mstv.py", line 20, in <module>
+ModuleNotFoundError: No module named 'pyparsing'
+[PYI-24572:ERROR] Failed to execute script 'ipv6_parser_stv' due to unhandled exception!
+
+
+====================================================================================================
+Timestamp: 2026-03-01 19:29:37.286049
+Input: 2001:db8:0:0:0:0::192.0.2.33
+
+Traceback:
+Traceback (most recent call last):
+  File "ipv6_parser_stv.py", line 2, in <module>
+  File "pyimod02_importers.py", line 457, in exec_module
+  File "buggy_ipyparse\ipv6_mstv.py", line 20, in <module>
+ModuleNotFoundError: No module named 'pyparsing'
+[PYI-27288:ERROR] Failed to execute script 'ipv6_parser_stv' due to unhandled exception!
+
+
+====================================================================================================
+Timestamp: 2026-03-01 19:29:38.922506
+Input: 2001:db8::
+
+Traceback:
+Traceback (most recent call last):
+  File "ipv6_parser_stv.py", line 2, in <module>
+  File "pyimod02_importers.py", line 457, in exec_module
+  File "buggy_ipyparse\ipv6_mstv.py", line 20, in <module>
+ModuleNotFoundError: No module named 'pyparsing'
+[PYI-22984:ERROR] Failed to execute script 'ipv6_parser_stv' due to unhandled exception!
+
+
+====================================================================================================
+Timestamp: 2026-03-01 19:29:38.971113
+Input: 2001:db8:gggg:
+
+Traceback:
+Traceback (most recent call last):
+  File "ipv6_parser_stv.py", line 2, in <module>
+  File "pyimod02_importers.py", line 457, in exec_module
+  File "buggy_ipyparse\ipv6_mstv.py", line 20, in <module>
+ModuleNotFoundError: No module named 'pyparsing'
+[PYI-21408:ERROR] Failed to execute script 'ipv6_parser_stv' due to unhandled exception!
+
+
+====================================================================================================
+Timestamp: 2026-03-01 19:29:38.990785
+Input: 2001:db8:::
+
+Traceback:
+Traceback (most recent call last):
+  File "ipv6_parser_stv.py", line 2, in <module>
+  File "pyimod02_importers.py", line 457, in exec_module
+  File "buggy_ipyparse\ipv6_mstv.py", line 20, in <module>
+ModuleNotFoundError: No module named 'pyparsing'
+[PYI-5552:ERROR] Failed to execute script 'ipv6_parser_stv' due to unhandled exception!
+
+
+====================================================================================================
+Timestamp: 2026-03-01 19:29:39.091197
+Input: 2001:db8:-1:
+
+Traceback:
+Traceback (most recent call last):
+  File "ipv6_parser_stv.py", line 2, in <module>
+  File "pyimod02_importers.py", line 457, in exec_module
+  File "buggy_ipyparse\ipv6_mstv.py", line 20, in <module>
+ModuleNotFoundError: No module named 'pyparsing'
+[PYI-25636:ERROR] Failed to execute script 'ipv6_parser_stv' due to unhandled exception!
+
+
+====================================================================================================
+Timestamp: 2026-03-01 19:29:39.103304
+Input: 2001:db8:::ca5a
+
+Traceback:
+Traceback (most recent call last):
+  File "ipv6_parser_stv.py", line 2, in <module>
+  File "pyimod02_importers.py", line 457, in exec_module
+  File "buggy_ipyparse\ipv6_mstv.py", line 20, in <module>
+ModuleNotFoundError: No module named 'pyparsing'
+[PYI-25180:ERROR] Failed to execute script 'ipv6_parser_stv' due to unhandled exception!
+
+
+====================================================================================================
+Timestamp: 2026-03-01 19:29:40.886342
+Input: 2001:db8::1
+
+Traceback:
+Traceback (most recent call last):
+  File "ipv6_parser_stv.py", line 2, in <module>
+  File "pyimod02_importers.py", line 457, in exec_module
+  File "buggy_ipyparse\ipv6_mstv.py", line 20, in <module>
+ModuleNotFoundError: No module named 'pyparsing'
+[PYI-24524:ERROR] Failed to execute script 'ipv6_parser_stv' due to unhandled exception!
+
+
+====================================================================================================
+Timestamp: 2026-03-01 19:29:40.886342
+Input: 2001:db8:::1
+
+Traceback:
+Traceback (most recent call last):
+  File "ipv6_parser_stv.py", line 2, in <module>
+  File "pyimod02_importers.py", line 457, in exec_module
+  File "buggy_ipyparse\ipv6_mstv.py", line 20, in <module>
+ModuleNotFoundError: No module named 'pyparsing'
+[PYI-12032:ERROR] Failed to execute script 'ipv6_parser_stv' due to unhandled exception!
+
+
+====================================================================================================
+Timestamp: 2026-03-01 19:29:40.952712
+Input: zzzz:db8::1
+
+Traceback:
+Traceback (most recent call last):
+  File "ipv6_parser_stv.py", line 2, in <module>
+  File "pyimod02_importers.py", line 457, in exec_module
+  File "buggy_ipyparse\ipv6_mstv.py", line 20, in <module>
+ModuleNotFoundError: No module named 'pyparsing'
+[PYI-10352:ERROR] Failed to execute script 'ipv6_parser_stv' due to unhandled exception!
+
+
+====================================================================================================
+Timestamp: 2026-03-01 19:29:41.027790
+Input: 2001:db8::1:75a9
+
+Traceback:
+Traceback (most recent call last):
+  File "ipv6_parser_stv.py", line 2, in <module>
+  File "pyimod02_importers.py", line 457, in exec_module
+  File "buggy_ipyparse\ipv6_mstv.py", line 20, in <module>
+ModuleNotFoundError: No module named 'pyparsing'
+[PYI-10848:ERROR] Failed to execute script 'ipv6_parser_stv' due to unhandled exception!
+
+
+====================================================================================================
+Timestamp: 2026-03-01 19:29:41.063716
+Input: 2001:-1::1
+
+Traceback:
+Traceback (most recent call last):
+  File "ipv6_parser_stv.py", line 2, in <module>
+  File "pyimod02_importers.py", line 457, in exec_module
+  File "buggy_ipyparse\ipv6_mstv.py", line 20, in <module>
+ModuleNotFoundError: No module named 'pyparsing'
+[PYI-19360:ERROR] Failed to execute script 'ipv6_parser_stv' due to unhandled exception!
+
+
+====================================================================================================
+Timestamp: 2026-03-01 19:29:42.745573
+Input: 2001:db8::192.0.2.33
+
+Traceback:
+Traceback (most recent call last):
+  File "ipv6_parser_stv.py", line 2, in <module>
+  File "pyimod02_importers.py", line 457, in exec_module
+  File "buggy_ipyparse\ipv6_mstv.py", line 20, in <module>
+ModuleNotFoundError: No module named 'pyparsing'
+[PYI-10464:ERROR] Failed to execute script 'ipv6_parser_stv' due to unhandled exception!
+
+
+====================================================================================================
+Timestamp: 2026-03-01 19:29:42.763736
+Input: 2001:db8:::192.0.2.33:192.0.2.33
+
+Traceback:
+Traceback (most recent call last):
+  File "ipv6_parser_stv.py", line 2, in <module>
+  File "pyimod02_importers.py", line 457, in exec_module
+  File "buggy_ipyparse\ipv6_mstv.py", line 20, in <module>
+ModuleNotFoundError: No module named 'pyparsing'
+[PYI-19260:ERROR] Failed to execute script 'ipv6_parser_stv' due to unhandled exception!
+
+
+====================================================================================================
+Timestamp: 2026-03-01 19:29:42.773819
+Input: gggg:db8::192.0.2.33
+
+Traceback:
+Traceback (most recent call last):
+  File "ipv6_parser_stv.py", line 2, in <module>
+  File "pyimod02_importers.py", line 457, in exec_module
+  File "buggy_ipyparse\ipv6_mstv.py", line 20, in <module>
+ModuleNotFoundError: No module named 'pyparsing'
+[PYI-4948:ERROR] Failed to execute script 'ipv6_parser_stv' due to unhandled exception!
+
+
+====================================================================================================
+Timestamp: 2026-03-01 19:29:42.830643
+Input: 2001:db8:::192.0.2.33
+
+Traceback:
+Traceback (most recent call last):
+  File "ipv6_parser_stv.py", line 2, in <module>
+  File "pyimod02_importers.py", line 457, in exec_module
+  File "buggy_ipyparse\ipv6_mstv.py", line 20, in <module>
+ModuleNotFoundError: No module named 'pyparsing'
+[PYI-5296:ERROR] Failed to execute script 'ipv6_parser_stv' due to unhandled exception!
+
+
+====================================================================================================
+Timestamp: 2026-03-01 19:29:43.026175
+Input: 2001:db8:zzzz:192.0.2.33
+
+Traceback:
+Traceback (most recent call last):
+  File "ipv6_parser_stv.py", line 2, in <module>
+  File "pyimod02_importers.py", line 457, in exec_module
+  File "buggy_ipyparse\ipv6_mstv.py", line 20, in <module>
+ModuleNotFoundError: No module named 'pyparsing'
+[PYI-25220:ERROR] Failed to execute script 'ipv6_parser_stv' due to unhandled exception!
+
+
+====================================================================================================
+Timestamp: 2026-03-01 19:29:44.560741
+Input: 2001:db8::1:2
+
+Traceback:
+Traceback (most recent call last):
+  File "ipv6_parser_stv.py", line 2, in <module>
+  File "pyimod02_importers.py", line 457, in exec_module
+  File "buggy_ipyparse\ipv6_mstv.py", line 20, in <module>
+ModuleNotFoundError: No module named 'pyparsing'
+[PYI-27108:ERROR] Failed to execute script 'ipv6_parser_stv' due to unhandled exception!
+
+
+====================================================================================================
+Timestamp: 2026-03-01 19:29:44.577934
+Input: 2001:db8::1::2
+
+Traceback:
+Traceback (most recent call last):
+  File "ipv6_parser_stv.py", line 2, in <module>
+  File "pyimod02_importers.py", line 457, in exec_module
+  File "buggy_ipyparse\ipv6_mstv.py", line 20, in <module>
+ModuleNotFoundError: No module named 'pyparsing'
+[PYI-10384:ERROR] Failed to execute script 'ipv6_parser_stv' due to unhandled exception!
+
+
+====================================================================================================
+Timestamp: 2026-03-01 19:29:44.634476
+Input: 2001:db8:::1:2
+
+Traceback:
+Traceback (most recent call last):
+  File "ipv6_parser_stv.py", line 2, in <module>
+  File "pyimod02_importers.py", line 457, in exec_module
+  File "buggy_ipyparse\ipv6_mstv.py", line 20, in <module>
+ModuleNotFoundError: No module named 'pyparsing'
+[PYI-24732:ERROR] Failed to execute script 'ipv6_parser_stv' due to unhandled exception!
+
+
+====================================================================================================
+Timestamp: 2026-03-01 19:29:44.843596
+Input: 2001:db8:12345:1:2
+
+Traceback:
+Traceback (most recent call last):
+  File "ipv6_parser_stv.py", line 2, in <module>
+  File "pyimod02_importers.py", line 457, in exec_module
+  File "buggy_ipyparse\ipv6_mstv.py", line 20, in <module>
+ModuleNotFoundError: No module named 'pyparsing'
+[PYI-22748:ERROR] Failed to execute script 'ipv6_parser_stv' due to unhandled exception!
+
+
+====================================================================================================
+Timestamp: 2026-03-01 19:29:44.876306
+Input: 2001:db8::1:12345
+
+Traceback:
+Traceback (most recent call last):
+  File "ipv6_parser_stv.py", line 2, in <module>
+  File "pyimod02_importers.py", line 457, in exec_module
+  File "buggy_ipyparse\ipv6_mstv.py", line 20, in <module>
+ModuleNotFoundError: No module named 'pyparsing'
+[PYI-27244:ERROR] Failed to execute script 'ipv6_parser_stv' due to unhandled exception!
+
+
+====================================================================================================
+Timestamp: 2026-03-01 19:29:46.504563
+Input: 2001:db8::1:192.0.2.33
+
+Traceback:
+Traceback (most recent call last):
+  File "ipv6_parser_stv.py", line 2, in <module>
+  File "pyimod02_importers.py", line 457, in exec_module
+  File "buggy_ipyparse\ipv6_mstv.py", line 20, in <module>
+ModuleNotFoundError: No module named 'pyparsing'
+[PYI-12008:ERROR] Failed to execute script 'ipv6_parser_stv' due to unhandled exception!
+
+
+====================================================================================================
+Timestamp: 2026-03-01 19:29:46.515142
+Input: 2001:db8::1::192.0.2.33
+
+Traceback:
+Traceback (most recent call last):
+  File "ipv6_parser_stv.py", line 2, in <module>
+  File "pyimod02_importers.py", line 457, in exec_module
+  File "buggy_ipyparse\ipv6_mstv.py", line 20, in <module>
+ModuleNotFoundError: No module named 'pyparsing'
+[PYI-6712:ERROR] Failed to execute script 'ipv6_parser_stv' due to unhandled exception!
+
+
+====================================================================================================
+Timestamp: 2026-03-01 19:29:46.521692
+Input: 2001:db8::zzzz:192.0.2.33
+
+Traceback:
+Traceback (most recent call last):
+  File "ipv6_parser_stv.py", line 2, in <module>
+  File "pyimod02_importers.py", line 457, in exec_module
+  File "buggy_ipyparse\ipv6_mstv.py", line 20, in <module>
+ModuleNotFoundError: No module named 'pyparsing'
+[PYI-20960:ERROR] Failed to execute script 'ipv6_parser_stv' due to unhandled exception!
+
+
+====================================================================================================
+Timestamp: 2026-03-01 19:29:46.743209
+Input: 2001:db8::gggg:192.0.2.33
+
+Traceback:
+Traceback (most recent call last):
+  File "ipv6_parser_stv.py", line 2, in <module>
+  File "pyimod02_importers.py", line 457, in exec_module
+  File "buggy_ipyparse\ipv6_mstv.py", line 20, in <module>
+ModuleNotFoundError: No module named 'pyparsing'
+[PYI-23324:ERROR] Failed to execute script 'ipv6_parser_stv' due to unhandled exception!
+
+
+====================================================================================================
+Timestamp: 2026-03-01 19:29:46.781992
+Input: 2001::db8::1:192.0.2.33
+
+Traceback:
+Traceback (most recent call last):
+  File "ipv6_parser_stv.py", line 2, in <module>
+  File "pyimod02_importers.py", line 457, in exec_module
+  File "buggy_ipyparse\ipv6_mstv.py", line 20, in <module>
+ModuleNotFoundError: No module named 'pyparsing'
+[PYI-11904:ERROR] Failed to execute script 'ipv6_parser_stv' due to unhandled exception!
+
+
+====================================================================================================
+Timestamp: 2026-03-01 19:29:48.613357
+Input: 2001:db8::1:2:3
+
+Traceback:
+Traceback (most recent call last):
+  File "ipv6_parser_stv.py", line 2, in <module>
+  File "pyimod02_importers.py", line 457, in exec_module
+  File "buggy_ipyparse\ipv6_mstv.py", line 20, in <module>
+ModuleNotFoundError: No module named 'pyparsing'
+[PYI-23460:ERROR] Failed to execute script 'ipv6_parser_stv' due to unhandled exception!
+
+
+====================================================================================================
+Timestamp: 2026-03-01 19:29:48.666310
+Input: 2001:db8:::1:2:3
+
+Traceback:
+Traceback (most recent call last):
+  File "ipv6_parser_stv.py", line 2, in <module>
+  File "pyimod02_importers.py", line 457, in exec_module
+  File "buggy_ipyparse\ipv6_mstv.py", line 20, in <module>
+ModuleNotFoundError: No module named 'pyparsing'
+[PYI-5400:ERROR] Failed to execute script 'ipv6_parser_stv' due to unhandled exception!
+
+
+====================================================================================================
+Timestamp: 2026-03-01 19:29:48.698558
+Input: 2001:db8::1::2:3
+
+Traceback:
+Traceback (most recent call last):
+  File "ipv6_parser_stv.py", line 2, in <module>
+  File "pyimod02_importers.py", line 457, in exec_module
+  File "buggy_ipyparse\ipv6_mstv.py", line 20, in <module>
+ModuleNotFoundError: No module named 'pyparsing'
+[PYI-25100:ERROR] Failed to execute script 'ipv6_parser_stv' due to unhandled exception!
+
+
+====================================================================================================
+Timestamp: 2026-03-01 19:29:48.721461
+Input: 2001:db8::1:2:3:bcd3
+
+Traceback:
+Traceback (most recent call last):
+  File "ipv6_parser_stv.py", line 2, in <module>
+  File "pyimod02_importers.py", line 457, in exec_module
+  File "buggy_ipyparse\ipv6_mstv.py", line 20, in <module>
+ModuleNotFoundError: No module named 'pyparsing'
+[PYI-6816:ERROR] Failed to execute script 'ipv6_parser_stv' due to unhandled exception!
+
+
+====================================================================================================
+Timestamp: 2026-03-01 19:29:48.779933
+Input: 2001:db8::1:2::3
+
+Traceback:
+Traceback (most recent call last):
+  File "ipv6_parser_stv.py", line 2, in <module>
+  File "pyimod02_importers.py", line 457, in exec_module
+  File "buggy_ipyparse\ipv6_mstv.py", line 20, in <module>
+ModuleNotFoundError: No module named 'pyparsing'
+[PYI-24396:ERROR] Failed to execute script 'ipv6_parser_stv' due to unhandled exception!
+
+
+====================================================================================================
+Timestamp: 2026-03-01 19:29:50.687863
+Input: 2001:db8::1:2:192.0.2.33
+
+Traceback:
+Traceback (most recent call last):
+  File "ipv6_parser_stv.py", line 2, in <module>
+  File "pyimod02_importers.py", line 457, in exec_module
+  File "buggy_ipyparse\ipv6_mstv.py", line 20, in <module>
+ModuleNotFoundError: No module named 'pyparsing'
+[PYI-25808:ERROR] Failed to execute script 'ipv6_parser_stv' due to unhandled exception!
+
+
+====================================================================================================
+Timestamp: 2026-03-01 19:29:50.705027
+Input: 2001:db8::1:2::192.0.2.33
+
+Traceback:
+Traceback (most recent call last):
+  File "ipv6_parser_stv.py", line 2, in <module>
+  File "pyimod02_importers.py", line 457, in exec_module
+  File "buggy_ipyparse\ipv6_mstv.py", line 20, in <module>
+ModuleNotFoundError: No module named 'pyparsing'
+[PYI-7328:ERROR] Failed to execute script 'ipv6_parser_stv' due to unhandled exception!
+
+
+====================================================================================================
+Timestamp: 2026-03-01 19:29:50.743337
+Input: 2001:db8::1:2:4b51:192.0.2.33
+
+Traceback:
+Traceback (most recent call last):
+  File "ipv6_parser_stv.py", line 2, in <module>
+  File "pyimod02_importers.py", line 457, in exec_module
+  File "buggy_ipyparse\ipv6_mstv.py", line 20, in <module>
+ModuleNotFoundError: No module named 'pyparsing'
+[PYI-10164:ERROR] Failed to execute script 'ipv6_parser_stv' due to unhandled exception!
+
+
+====================================================================================================
+Timestamp: 2026-03-01 19:29:50.749880
+Input: 2001:db8::1:-1:192.0.2.33
+
+Traceback:
+Traceback (most recent call last):
+  File "ipv6_parser_stv.py", line 2, in <module>
+  File "pyimod02_importers.py", line 457, in exec_module
+  File "buggy_ipyparse\ipv6_mstv.py", line 20, in <module>
+ModuleNotFoundError: No module named 'pyparsing'
+[PYI-22216:ERROR] Failed to execute script 'ipv6_parser_stv' due to unhandled exception!
+
+
+====================================================================================================
+Timestamp: 2026-03-01 19:29:50.752895
+Input: 2001:db8:::1:2:192.0.2.33
+
+Traceback:
+Traceback (most recent call last):
+  File "ipv6_parser_stv.py", line 2, in <module>
+  File "pyimod02_importers.py", line 457, in exec_module
+  File "buggy_ipyparse\ipv6_mstv.py", line 20, in <module>
+ModuleNotFoundError: No module named 'pyparsing'
+[PYI-25592:ERROR] Failed to execute script 'ipv6_parser_stv' due to unhandled exception!
+
+
+====================================================================================================
+Timestamp: 2026-03-01 19:29:53.064991
+Input: 2001:db8::1:2:3:4
+
+Traceback:
+Traceback (most recent call last):
+  File "ipv6_parser_stv.py", line 2, in <module>
+  File "pyimod02_importers.py", line 457, in exec_module
+  File "buggy_ipyparse\ipv6_mstv.py", line 20, in <module>
+ModuleNotFoundError: No module named 'pyparsing'
+[PYI-9708:ERROR] Failed to execute script 'ipv6_parser_stv' due to unhandled exception!
+
+
+====================================================================================================
+Timestamp: 2026-03-01 19:29:53.066002
+Input: 2001:db8::1:2:3:4:3a33
+
+Traceback:
+Traceback (most recent call last):
+  File "ipv6_parser_stv.py", line 2, in <module>
+  File "pyimod02_importers.py", line 457, in exec_module
+  File "buggy_ipyparse\ipv6_mstv.py", line 20, in <module>
+ModuleNotFoundError: No module named 'pyparsing'
+[PYI-22268:ERROR] Failed to execute script 'ipv6_parser_stv' due to unhandled exception!
+
+
+====================================================================================================
+Timestamp: 2026-03-01 19:29:53.077080
+Input: 2001:db8:::1:2:3:4
+
+Traceback:
+Traceback (most recent call last):
+  File "ipv6_parser_stv.py", line 2, in <module>
+  File "pyimod02_importers.py", line 457, in exec_module
+  File "buggy_ipyparse\ipv6_mstv.py", line 20, in <module>
+ModuleNotFoundError: No module named 'pyparsing'
+[PYI-4380:ERROR] Failed to execute script 'ipv6_parser_stv' due to unhandled exception!
+
+
+====================================================================================================
+Timestamp: 2026-03-01 19:29:53.077080
+Input: 2001:db8::1:-1:3:4
+
+Traceback:
+Traceback (most recent call last):
+  File "ipv6_parser_stv.py", line 2, in <module>
+  File "pyimod02_importers.py", line 457, in exec_module
+  File "buggy_ipyparse\ipv6_mstv.py", line 20, in <module>
+ModuleNotFoundError: No module named 'pyparsing'
+[PYI-4320:ERROR] Failed to execute script 'ipv6_parser_stv' due to unhandled exception!
+
+
+====================================================================================================
+Timestamp: 2026-03-01 19:29:53.096759
+Input: 2001::db8::1:2:3:4
+
+Traceback:
+Traceback (most recent call last):
+  File "ipv6_parser_stv.py", line 2, in <module>
+  File "pyimod02_importers.py", line 457, in exec_module
+  File "buggy_ipyparse\ipv6_mstv.py", line 20, in <module>
+ModuleNotFoundError: No module named 'pyparsing'
+[PYI-17768:ERROR] Failed to execute script 'ipv6_parser_stv' due to unhandled exception!
+
+
+====================================================================================================
+Timestamp: 2026-03-01 19:29:55.082515
+Input: 2001:db8::1:2:3:192.0.2.33
+
+Traceback:
+Traceback (most recent call last):
+  File "ipv6_parser_stv.py", line 2, in <module>
+  File "pyimod02_importers.py", line 457, in exec_module
+  File "buggy_ipyparse\ipv6_mstv.py", line 20, in <module>
+ModuleNotFoundError: No module named 'pyparsing'
+[PYI-16356:ERROR] Failed to execute script 'ipv6_parser_stv' due to unhandled exception!
+
+
+====================================================================================================
+Timestamp: 2026-03-01 19:29:55.084515
+Input: 2001:db8::1:2:3:8b7b:192.0.2.33
+
+Traceback:
+Traceback (most recent call last):
+  File "ipv6_parser_stv.py", line 2, in <module>
+  File "pyimod02_importers.py", line 457, in exec_module
+  File "buggy_ipyparse\ipv6_mstv.py", line 20, in <module>
+ModuleNotFoundError: No module named 'pyparsing'
+[PYI-21336:ERROR] Failed to execute script 'ipv6_parser_stv' due to unhandled exception!
+
+
+====================================================================================================
+Timestamp: 2026-03-01 19:29:55.138925
+Input: 2001:db8:::1:2:3:192.0.2.33:192.0.2.33
+
+Traceback:
+Traceback (most recent call last):
+  File "ipv6_parser_stv.py", line 2, in <module>
+  File "pyimod02_importers.py", line 457, in exec_module
+  File "buggy_ipyparse\ipv6_mstv.py", line 20, in <module>
+ModuleNotFoundError: No module named 'pyparsing'
+[PYI-7324:ERROR] Failed to execute script 'ipv6_parser_stv' due to unhandled exception!
+
+
+====================================================================================================
+Timestamp: 2026-03-01 19:29:55.426921
+Input: 2001:db8::1:2:zzzz:192.0.2.33
+
+Traceback:
+Traceback (most recent call last):
+  File "ipv6_parser_stv.py", line 2, in <module>
+  File "pyimod02_importers.py", line 457, in exec_module
+  File "buggy_ipyparse\ipv6_mstv.py", line 20, in <module>
+ModuleNotFoundError: No module named 'pyparsing'
+[PYI-2264:ERROR] Failed to execute script 'ipv6_parser_stv' due to unhandled exception!
+
+
+====================================================================================================
+Timestamp: 2026-03-01 19:29:55.426921
+Input: 2001:db8::1:2:3:9594:192.0.2.33
+
+Traceback:
+Traceback (most recent call last):
+  File "ipv6_parser_stv.py", line 2, in <module>
+  File "pyimod02_importers.py", line 457, in exec_module
+  File "buggy_ipyparse\ipv6_mstv.py", line 20, in <module>
+ModuleNotFoundError: No module named 'pyparsing'
+[PYI-18072:ERROR] Failed to execute script 'ipv6_parser_stv' due to unhandled exception!
+
+
+====================================================================================================
+Timestamp: 2026-03-01 19:29:56.970823
+Input: 2001:db8::1:2:3:4:5
+
+Traceback:
+Traceback (most recent call last):
+  File "ipv6_parser_stv.py", line 2, in <module>
+  File "pyimod02_importers.py", line 457, in exec_module
+  File "buggy_ipyparse\ipv6_mstv.py", line 20, in <module>
+ModuleNotFoundError: No module named 'pyparsing'
+[PYI-24060:ERROR] Failed to execute script 'ipv6_parser_stv' due to unhandled exception!
+
+
+====================================================================================================
+Timestamp: 2026-03-01 19:29:56.978387
+Input: 2001:db8:::1:2:3:4:5
+
+Traceback:
+Traceback (most recent call last):
+  File "ipv6_parser_stv.py", line 2, in <module>
+  File "pyimod02_importers.py", line 457, in exec_module
+  File "buggy_ipyparse\ipv6_mstv.py", line 20, in <module>
+ModuleNotFoundError: No module named 'pyparsing'
+[PYI-18932:ERROR] Failed to execute script 'ipv6_parser_stv' due to unhandled exception!
+
+
+====================================================================================================
+Timestamp: 2026-03-01 19:29:56.999843
+Input: 2001:db8::1:2:3:4::5
+
+Traceback:
+Traceback (most recent call last):
+  File "ipv6_parser_stv.py", line 2, in <module>
+  File "pyimod02_importers.py", line 457, in exec_module
+  File "buggy_ipyparse\ipv6_mstv.py", line 20, in <module>
+ModuleNotFoundError: No module named 'pyparsing'
+[PYI-20400:ERROR] Failed to execute script 'ipv6_parser_stv' due to unhandled exception!
+
+
+====================================================================================================
+Timestamp: 2026-03-01 19:29:57.015773
+Input: 2001:db8::1:2:12345:4:5
+
+Traceback:
+Traceback (most recent call last):
+  File "ipv6_parser_stv.py", line 2, in <module>
+  File "pyimod02_importers.py", line 457, in exec_module
+  File "buggy_ipyparse\ipv6_mstv.py", line 20, in <module>
+ModuleNotFoundError: No module named 'pyparsing'
+[PYI-21292:ERROR] Failed to execute script 'ipv6_parser_stv' due to unhandled exception!
+
+
+====================================================================================================
+Timestamp: 2026-03-01 19:29:57.063610
+Input: 2001:db8::1:2:3:4:5:7f9
+
+Traceback:
+Traceback (most recent call last):
+  File "ipv6_parser_stv.py", line 2, in <module>
+  File "pyimod02_importers.py", line 457, in exec_module
+  File "buggy_ipyparse\ipv6_mstv.py", line 20, in <module>
+ModuleNotFoundError: No module named 'pyparsing'
+[PYI-26672:ERROR] Failed to execute script 'ipv6_parser_stv' due to unhandled exception!
+
+
+====================================================================================================
+Timestamp: 2026-03-01 19:29:58.927941
+Input: 2001::1:2:3:4:5:6
+
+Traceback:
+Traceback (most recent call last):
+  File "ipv6_parser_stv.py", line 2, in <module>
+  File "pyimod02_importers.py", line 457, in exec_module
+  File "buggy_ipyparse\ipv6_mstv.py", line 20, in <module>
+ModuleNotFoundError: No module named 'pyparsing'
+[PYI-21376:ERROR] Failed to execute script 'ipv6_parser_stv' due to unhandled exception!
+
+
+====================================================================================================
+Timestamp: 2026-03-01 19:29:58.928945
+Input: -1::1:2:3:4:5:6
+
+Traceback:
+Traceback (most recent call last):
+  File "ipv6_parser_stv.py", line 2, in <module>
+  File "pyimod02_importers.py", line 457, in exec_module
+  File "buggy_ipyparse\ipv6_mstv.py", line 20, in <module>
+ModuleNotFoundError: No module named 'pyparsing'
+[PYI-7264:ERROR] Failed to execute script 'ipv6_parser_stv' due to unhandled exception!
+
+
+====================================================================================================
+Timestamp: 2026-03-01 19:29:58.948580
+Input: 2001:-1:1:2:3:4:5:6
+
+Traceback:
+Traceback (most recent call last):
+  File "ipv6_parser_stv.py", line 2, in <module>
+  File "pyimod02_importers.py", line 457, in exec_module
+  File "buggy_ipyparse\ipv6_mstv.py", line 20, in <module>
+ModuleNotFoundError: No module named 'pyparsing'
+[PYI-17340:ERROR] Failed to execute script 'ipv6_parser_stv' due to unhandled exception!
+
+
+====================================================================================================
+Timestamp: 2026-03-01 19:29:58.992924
+Input: 2001:::1:2:3:4:5:6
+
+Traceback:
+Traceback (most recent call last):
+  File "ipv6_parser_stv.py", line 2, in <module>
+  File "pyimod02_importers.py", line 457, in exec_module
+  File "buggy_ipyparse\ipv6_mstv.py", line 20, in <module>
+ModuleNotFoundError: No module named 'pyparsing'
+[PYI-16600:ERROR] Failed to execute script 'ipv6_parser_stv' due to unhandled exception!
+
+
+====================================================================================================
+Timestamp: 2026-03-01 19:29:59.196915
+Input: 2001::1:2::3:4:5:6
+
+Traceback:
+Traceback (most recent call last):
+  File "ipv6_parser_stv.py", line 2, in <module>
+  File "pyimod02_importers.py", line 457, in exec_module
+  File "buggy_ipyparse\ipv6_mstv.py", line 20, in <module>
+ModuleNotFoundError: No module named 'pyparsing'
+[PYI-2620:ERROR] Failed to execute script 'ipv6_parser_stv' due to unhandled exception!
+
+
+====================================================================================================
+Timestamp: 2026-03-01 19:30:01.028700
+Input: ::192.0.2.33
+
+Traceback:
+Traceback (most recent call last):
+  File "ipv6_parser_stv.py", line 2, in <module>
+  File "pyimod02_importers.py", line 457, in exec_module
+  File "buggy_ipyparse\ipv6_mstv.py", line 20, in <module>
+ModuleNotFoundError: No module named 'pyparsing'
+[PYI-26884:ERROR] Failed to execute script 'ipv6_parser_stv' due to unhandled exception!
+
+
+====================================================================================================
+Timestamp: 2026-03-01 19:30:01.090941
+Input: ::806d:192.0.2.33
+
+Traceback:
+Traceback (most recent call last):
+  File "ipv6_parser_stv.py", line 2, in <module>
+  File "pyimod02_importers.py", line 457, in exec_module
+  File "buggy_ipyparse\ipv6_mstv.py", line 20, in <module>
+ModuleNotFoundError: No module named 'pyparsing'
+[PYI-24684:ERROR] Failed to execute script 'ipv6_parser_stv' due to unhandled exception!
+
+
+====================================================================================================
+Timestamp: 2026-03-01 19:30:01.111177
+Input: :::192.0.2.33:192.0.2.33
+
+Traceback:
+Traceback (most recent call last):
+  File "ipv6_parser_stv.py", line 2, in <module>
+  File "pyimod02_importers.py", line 457, in exec_module
+  File "buggy_ipyparse\ipv6_mstv.py", line 20, in <module>
+ModuleNotFoundError: No module named 'pyparsing'
+[PYI-10800:ERROR] Failed to execute script 'ipv6_parser_stv' due to unhandled exception!
+
+
+====================================================================================================
+Timestamp: 2026-03-01 19:30:01.122436
+Input: gggg::192.0.2.33
+
+Traceback:
+Traceback (most recent call last):
+  File "ipv6_parser_stv.py", line 2, in <module>
+  File "pyimod02_importers.py", line 457, in exec_module
+  File "buggy_ipyparse\ipv6_mstv.py", line 20, in <module>
+ModuleNotFoundError: No module named 'pyparsing'
+[PYI-4596:ERROR] Failed to execute script 'ipv6_parser_stv' due to unhandled exception!
+
+
+====================================================================================================
+Timestamp: 2026-03-01 19:30:01.143350
+Input: 12345::192.0.2.33
+
+Traceback:
+Traceback (most recent call last):
+  File "ipv6_parser_stv.py", line 2, in <module>
+  File "pyimod02_importers.py", line 457, in exec_module
+  File "buggy_ipyparse\ipv6_mstv.py", line 20, in <module>
+ModuleNotFoundError: No module named 'pyparsing'
+[PYI-17888:ERROR] Failed to execute script 'ipv6_parser_stv' due to unhandled exception!
+
+

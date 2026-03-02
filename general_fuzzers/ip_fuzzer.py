@@ -36,6 +36,15 @@ def run_ipv4_parser(address):
 
     return result, current_time
 
+def run_ipv6_parser(address):
+    ipv4_exe_path, ipv6_exe_path = assign_executables(sys.platform)
+    current_time = datetime.datetime.now()
+    result = subprocess.run(
+        [f"./{ipv6_exe_path}", "--ipstr", address],
+        capture_output=True
+    )
+    return result, current_time
+
 def assign_executables(os_str):
     match os_str:
         case "win32":
@@ -51,7 +60,6 @@ def assign_executables(os_str):
             ipv4_parser_name = "linux-ipv4-parser"
             ipv6_parser_name = "linux-ipv6-parser"
     return ipv4_parser_name, ipv6_parser_name
-
 
 def mutate_ipv4(t):
     octet_ls = t.split(".")
@@ -72,6 +80,53 @@ def mutate_ipv4(t):
         case "range":
             octet_ls[random.randint(0, len(octet_ls)-1)] = random.choice(["-1", "256", "0", "255"])
             t_prime = ".".join(octet_ls)
+    return t_prime
+
+def mutate_ipv6(t):
+    mut_type = random.choice(["length", "format", "range", "compression"])
+
+    has_ipv4 = "." in t
+
+    if has_ipv4:
+        ipv6_part, ipv4_part = t.rsplit(":", 1)
+    else:
+        ipv6_part = t
+        ipv4_part = None
+
+    hextet_ls = ipv6_part.split(":")
+
+    match mut_type:
+
+        case "length":
+            hextet_ls.append(format(random.randint(0, 65535), "x"))
+            t_prime = ":".join(hextet_ls)
+
+        case "format":
+            t_ls = list(t)
+            colon_positions = [i for i, c in enumerate(t_ls) if c == ":"]
+            if colon_positions:
+                pos = random.choice(colon_positions)
+                t_ls[pos] += ":"
+            t_prime = "".join(t_ls)
+
+        case "range":
+            if hextet_ls:
+                idx = random.randint(0, len(hextet_ls)-1)
+                hextet_ls[idx] = random.choice(["gggg", "12345", "-1", "zzzz"])
+            t_prime = ":".join(hextet_ls)
+
+        case "compression":
+            if "::" in t:
+                t_prime = t.replace("::", ":::", 1)
+            else:
+                insert_pos = random.randint(0, len(hextet_ls))
+                hextet_ls.insert(insert_pos, "")
+                hextet_ls.insert(insert_pos, "")
+                t_prime = ":".join(hextet_ls)
+
+    if has_ipv4 and mut_type != "format":
+        t_prime = t_prime + ":" + ipv4_part
+
     return t_prime
 
 def main():
