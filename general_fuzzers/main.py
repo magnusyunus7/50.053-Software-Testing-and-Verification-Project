@@ -1,20 +1,74 @@
 import ip_fuzzer
 import os
 import multiprocessing
+import pyradamsa
 
 def AssignEnergy(t):
-    return 5
+    return 2
 
 def ChooseNext(SeedQ):
     pass
 
 def IsInteresting(t_prime):
-    return False
+    return True
 
 def IsFailure(result):
     if "Exception" in str(result.stdout):
         return True
     return False
+
+def TestProgram():
+    pass
+
+def fuzzer_function(Program, Box_Type, Seedlist=[]):
+    rad = pyradamsa.Radamsa()
+
+    results = {"Bug":[], "Bugfree":[]}
+    if Program and Box_Type == "Black":
+        valid_inp = False
+        new_inp = None
+        while not valid_inp and len(Seedlist) == 0:
+            # TODO: generate completely random input until valid input found
+            new_inp = 0
+        final_seed_Q = []
+        all_seeds_list = []
+        if len(Seedlist) == 0:
+            final_seed_Q.append(new_inp)
+        final_seed_Q.extend(Seedlist)
+        all_seeds_list.extend(Seedlist)
+        while len(final_seed_Q) > 0:
+            item = final_seed_Q.pop(0)
+            print(f"Testing {item}")
+            Energy = AssignEnergy(item)
+            for _ in range(Energy):
+                if isinstance(item, str):
+                    mutated = rad.fuzz(item.encode('ASCII'))
+                elif isinstance(item, bytes):
+                    mutated = rad.fuzz(item)
+
+                if IsInteresting(mutated) and mutated not in all_seeds_list:
+                    final_seed_Q.append(mutated)
+                    all_seeds_list.append(mutated)
+            item_result = Program(item)
+            if not item_result[0].stderr:
+                print(f"Input {item} works!")
+                results["Bugfree"].append(item_result)
+            else:
+                print(f"Input {item} produced a bug!")
+                results["Bug"].append(item_result)
+
+    
+    elif Program and Box_Type == "White":
+        '''
+        TODO: WHITE BOX TESTING
+        PSEUDOCODE:
+        Coverage = {“Line_Number” : Number of time ran}
+        Init(Coverage.py) as instrumentation
+        Vars = random_init_Variables()
+        use Vars to do Concolic_Exec(Program, Vars)
+        Update Coverage dictionary with extracted execution maps during Concolic
+        '''
+        pass
 
 def main():
     FailureQ = []
@@ -39,6 +93,8 @@ def main():
 
     os.chdir(relative_path)
 
+    fuzzer_function(run_exe, "Black", testcases)
+    '''
     for t in testcases:
         t_prime_ls = []
         energy = AssignEnergy(t)
@@ -79,6 +135,7 @@ def main():
                 out_str += "\n\n"
 
         outfile.write(out_str)
+    '''
 
 if __name__ == "__main__":
     main()
