@@ -5,10 +5,12 @@ def isFailure(result):
 
     if exit_code < 0:
         print(f"CRASH DETECTED (Signal: {exit_code})")
+        print(stdout, stderr)
         return True
 
     if result.get("timeout", False):
         print("TIMEOUT DETECTED")
+        print(stdout, stderr)
         return True
 
     if b"Exception" in stdout or b"Exception" in stderr:

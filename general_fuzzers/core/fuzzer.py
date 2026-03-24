@@ -1,22 +1,23 @@
 import hashlib
 from .config import FuzzerConfig
-from ..grammar_declaration.default_grammar import DefaultGrammar
 from ..executors.default_executor import DefaultExecutor
 from ..utils.is_interesting import isInteresting
 from ..utils.is_failure import isFailure
 from .mutators import RadamsaMutator
-
-from ..executors.ip_executor import IPExecutor
+from g4_generator import generate_from_grammar
 
 class Fuzzer:
-    def __init__(self, targetProgram ,config = None , grammar = None, executor = None, initialSeeds=None, failureOracle=isFailure, interestingOracle=isInteresting):
+    def __init__(self, targetProgram, flags = None, timeout = 2.0, config = None, g4file = None, initialSeeds=None, failureOracle=isFailure, interestingOracle=isInteresting):
         self.config = config if config else FuzzerConfig()
-        self.grammar = grammar if grammar else DefaultGrammar()
-        self.executor = executor(targetProgram) if executor else DefaultExecutor(targetProgram)
+        self.g4file = g4file if g4file else "general_fuzzers/g4_files/default.g4"
+        if flags or timeout != 2.0:
+            self.executor = DefaultExecutor(targetProgram, flags=flags or [], timeout=timeout)
+        else:
+            self.executor = DefaultExecutor(targetProgram)
         self.failureOracle = failureOracle
         self.interestingOracle = interestingOracle
         self.mutator = RadamsaMutator()
-        self.queue = initialSeeds if initialSeeds else [self.grammar.create()]
+        self.queue = initialSeeds if initialSeeds else generate_from_grammar(self.g4file, num_samples=10)
         self.visited = set()
 
     def normalise_seeds_to_bytes(self, seeds):
@@ -53,37 +54,10 @@ class Fuzzer:
     
 if __name__ == "__main__":
 
-    testFuzzer = Fuzzer("./general_fuzzers/core/linux-ipv4-parser", executor = IPExecutor)
+    testFuzzer = Fuzzer("IPv4-IPv6-parser/IPv4-IPv6-parser-main/bin/linux-ipv4-parser", flags = ["--ipstr"], timeout=15, g4file="general_fuzzers/g4_files/IPv4.g4")
 
-    # A mix of normal, malformed, and malicious inputs
-    sanity_inputs = [
-        b"192.168.1.1",          # 1. Valid IPv4
-        b"256.0.0.1",            # 2. Invalid IP (Out of bounds)
-        b"not_an_ip",            # 3. Completely invalid text
-        b"",                     # 4. Empty input
-        b"A" * 1000,             # 5. Basic buffer overflow test (1000 bytes)
-        b"%s%p%n",               # 6. Format string vulnerability test
-        b"127.0.0.1\x00extra",   # 7. Null byte injection
-    ]
-
-    print("--- Starting Fuzzer Sanity Checks ---")
-    
-    for i, test_input in enumerate(sanity_inputs):
-        print(f"\n[Test {i+1}] Sending: {test_input[:50]}...") # Truncate long outputs
-        
-        # 1. Fire the input at the binary
-        result = testFuzzer.executor.run(test_input)
-        
-        # 2. Print what the binary handed back
-        print(f"  Exit Code: {result.get('exit_code')}")
-        print(f"  Stdout:    {result.get('stdout', b'').strip()}")
-        print(f"  Stderr:    {result.get('stderr', b'').strip()}")
-        
-        # 3. Test if the oracle correctly identifies crashes vs. graceful exits
-        is_crash = testFuzzer.failureOracle(result)
-        if is_crash:
-            print("  -> ORACLE VERDICT: 🚨 CRASH DETECTED 🚨")
-        else:
-            print("  -> ORACLE VERDICT: ✅ Handled gracefully")
-
-    print("\n--- Sanity Checks Complete ---")
+    for _ in range(testFuzzer.queue.__len__()):
+        item = testFuzzer.queue.pop(0)
+        item = item if isinstance(item, bytes) else item.encode()
+        print(f"Testing  seed: {item}")
+        testFuzzer.run(item)

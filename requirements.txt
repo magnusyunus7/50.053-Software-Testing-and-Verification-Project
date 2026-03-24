@@ -1,6 +1,7 @@
 attrs==26.1.0
 cattrs==26.1.0
 crosshair-tool==0.0.102
+grammarinator>=19.0
 importlib_metadata==9.0.0
 importlib_resources==6.5.2
 lsprotocol==2025.0.0
