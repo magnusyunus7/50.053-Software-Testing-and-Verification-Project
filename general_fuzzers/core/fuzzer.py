@@ -111,5 +111,13 @@ if __name__ == "__main__":
         initialSeeds=initialSeeds
     )
 
-# testFuzzer = Fuzzer("IPv4-IPv6-parser/IPv4-IPv6-parser-main/bin/linux-ipv4-parser", flags = ["--ipstr"], timeout=
-# , g4file="general_fuzzers/g4_files/IPv4.g4")
+# IPv4-IPv6-parser/IPv4-IPv6-parser-main/bin/linux-ipv4-parser
+# --ipstr
+# 15
+# general_fuzzers/g4_files/IPv4.g4
+
+# IPv4-IPv6-parser/IPv4-IPv6-parser-main/bin/linux-ipv6-parser
+# --ipstr
+# 15
+# general_fuzzers/g4_files/IPv6.g4
+
