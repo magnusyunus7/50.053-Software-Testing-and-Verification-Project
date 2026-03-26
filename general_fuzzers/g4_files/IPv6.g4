@@ -1,22 +1,55 @@
+// IPv6.g4 - Full IPv6 address grammar for ANTLR 4
+// Supports all valid forms from RFC 4291 and RFC 5952
+// Including compressed ::, IPv4-mapped, and IPv4-compatible addresses
+
 grammar IPv6;
 
-ip
-    : full
-    | compressed
+ipv6Address
+    : fullIpv6
+    | compressedIpv6
+    | ipv4MappedIpv6
+    | ipv4CompatibleIpv6
     ;
 
-full
-    : h16 ':' h16 ':' h16 ':' h16 ':' h16 ':' h16 ':' h16 ':' h16 EOF
+fullIpv6
+    : h16 (':' h16){7}
     ;
 
-compressed
-    : (h16 ':')* '::' (h16 ':')* h16? EOF
+compressedIpv6
+    : (h16 ':')? (h16 ':')? (h16 ':')? (h16 ':')? (h16 ':')? (h16 ':')? '::' (h16 (':' h16)*)?
+    | (h16 ':'){1,7} '::'
+    | '::' (h16 (':' h16)*)?
     ;
 
+ipv4MappedIpv6
+    : '::ffff:' ipv4Address
+    | (h16 ':'){5} 'ffff:' ipv4Address
+    | (h16 ':'){6} ipv4Address   // IPv4-compatible (deprecated but still parsed)
+    ;
+
+ipv4CompatibleIpv6
+    : '::' ipv4Address
+    ;
+
+// Helper rules
 h16
-    : HEXDIG HEXDIG? HEXDIG? HEXDIG?
+    : HEXDIGIT HEXDIGIT? HEXDIGIT? HEXDIGIT?
     ;
 
-HEXDIG: [0-9a-fA-F];
+ipv4Address
+    : decOctet '.' decOctet '.' decOctet '.' decOctet
+    ;
 
-WS: [ \t\r\n]+ -> skip;
+decOctet
+    : '25' [0-5]
+    | '2' [0-4] DIGIT
+    | '1' DIGIT DIGIT
+    | [1-9]? DIGIT
+    ;
+
+// Lexer rules
+HEXDIGIT : [0-9a-fA-F] ;
+DIGIT    : [0-9] ;
+
+// Optional whitespace (usually IPv6 addresses have none, but harmless)
+WS       : [ \t\r\n]+ -> skip ;
