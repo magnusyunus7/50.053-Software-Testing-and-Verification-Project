@@ -29,7 +29,7 @@ def generate_from_grammar(g4_file: str, num_samples: int = 10, start_rule: str =
         print(f"Processing grammar: {g4_path.name} ...", end=" ")
         cmd_process = [
             "grammarinator-process",
-            str(g4_path),
+            '"'+str(g4_path)+'"',
             "-o", str(temp_dir),
             "--no-actions",
             "--pep8"

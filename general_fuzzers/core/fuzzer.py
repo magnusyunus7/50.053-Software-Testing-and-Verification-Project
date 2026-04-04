@@ -60,6 +60,7 @@ def fuzzer_main(targetProgram, flags = None, timeout = 2.0, g4file = None, initi
         item = item if isinstance(item, bytes) else item.encode()
         print(f"Testing  seed: {item}")
         FuzzerInstance.run(item)
+    print(f"Captured failures: {FuzzerInstance.captured_failures}")
 
 if __name__ == "__main__":
     print("=== Simple Fuzzer Launcher ===\n")
@@ -120,4 +121,10 @@ if __name__ == "__main__":
 # --ipstr
 # 15
 # general_fuzzers/g4_files/IPv6.g4
+
+# cidrize-runner/cidrize-runner-main/bin/linux-cidrize-runner
+# --func cidrize --ipstr
+# 15
+# general_fuzzers/g4_files/cidrize.g4
+
 
