@@ -17,6 +17,6 @@ def isFailure(result):
 
     if b"Exception" in stdout or b"Exception" in stderr:
         return True
-    print(exit_code, stdout, stderr)
-    print("\n")
+    # print(exit_code, stdout, stderr)
+    # print("\n")
     return False
