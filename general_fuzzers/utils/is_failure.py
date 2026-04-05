@@ -1,7 +1,7 @@
 def isFailure(result):
-    exit_code = result.get("exit_code", 0)
-    stdout = result.get("stdout", b"")
-    stderr = result.get("stderr", b"")
+    exit_code = result.get("returncode", 0)
+    stdout = result.get("stdout", "")
+    stderr = result.get("stderr", "")
 
     if exit_code < 0:
         print(f"CRASH DETECTED (Signal: {exit_code})")
@@ -15,7 +15,7 @@ def isFailure(result):
         print("\n")
         return True
 
-    if b"Exception" in stdout or b"Exception" in stderr:
+    if "Exception" in stdout or "Exception" in stderr:  # removed b prefix
         return True
     print(exit_code, stdout, stderr)
     print("\n")
