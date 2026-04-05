@@ -5,13 +5,25 @@ import time
 from datetime import datetime
 
 
+def _fmt_time(seconds):
+    seconds = int(seconds)
+    if seconds < 3600:
+        m, s = divmod(seconds, 60)
+        return f"{m}m {s:02d}s"
+    h, rem = divmod(seconds, 3600)
+    m, s = divmod(rem, 60)
+    return f"{h}h {m:02d}m {s:02d}s"
+
+
 class BlackboxCoverage:
     def __init__(self, log_dir=None):
         if log_dir is None:
             base = os.path.dirname(os.path.abspath(__file__))
             log_dir = os.path.join(base, "..", "logs")
         self.log_dir = log_dir
-        self.seen_fingerprints = set()
+        # Maps fingerprint -> hit count (replaces plain set; len() still works)
+        self.seen_fingerprints = {}
+        self._fp_to_log_idx = {}   # fingerprint -> index in behavior_log
         self.behavior_log = []
         self.total_executions = 0
         self._start_time = time.time()
@@ -62,7 +74,8 @@ class BlackboxCoverage:
         fp = self.compute_fingerprint(result)
 
         if fp not in self.seen_fingerprints:
-            self.seen_fingerprints.add(fp)
+            # New behavior — record it
+            self.seen_fingerprints[fp] = 1
 
             input_str = ""
             if input_bytes is not None:
@@ -72,15 +85,23 @@ class BlackboxCoverage:
                     input_str = str(input_bytes)
                 input_str = input_str[:200]
 
-            self.behavior_log.append({
+            entry = {
                 "fingerprint_id": len(self.behavior_log) + 1,
                 "timestamp": datetime.now().isoformat(timespec="seconds"),
                 "description": self._describe_result(result),
                 "input": input_str,
-            })
+                "hit_count": 1,
+            }
+            self._fp_to_log_idx[fp] = len(self.behavior_log)
+            self.behavior_log.append(entry)
             return True
 
-        return False
+        else:
+            # Seen before — increment hit count
+            self.seen_fingerprints[fp] += 1
+            idx = self._fp_to_log_idx[fp]
+            self.behavior_log[idx]["hit_count"] = self.seen_fingerprints[fp]
+            return False
 
     def get_stats(self):
         elapsed = time.time() - self._start_time
@@ -100,14 +121,15 @@ class BlackboxCoverage:
         print("=" * width)
         print(f"  Total Executions   : {stats['total_executions']}")
         print(f"  Unique Behaviors   : {stats['unique_behaviors']}")
-        print(f"  Elapsed Time       : {stats['elapsed_seconds']}s")
+        print(f"  Elapsed Time       : {_fmt_time(stats['elapsed_seconds'])}")
         print(f"  Throughput         : {stats['executions_per_second']} exec/s")
         print()
         if self.behavior_log:
-            print("  Unique Behaviors Discovered:")
+            print("  Unique Behaviors Discovered (with hit counts):")
             for entry in self.behavior_log:
                 print(
                     f"    [{entry['fingerprint_id']:3d}] "
+                    f"hits={entry['hit_count']:<5d} "
                     f"{entry['timestamp']}  "
                     f"{entry['description']}"
                 )
@@ -121,7 +143,7 @@ class BlackboxCoverage:
 
         os.makedirs(os.path.dirname(os.path.abspath(path)), exist_ok=True)
 
-        fieldnames = ["fingerprint_id", "timestamp", "description", "input"]
+        fieldnames = ["fingerprint_id", "timestamp", "hit_count", "description", "input"]
         with open(path, "w", newline="", encoding="utf-8") as f:
             writer = csv.DictWriter(f, fieldnames=fieldnames)
             writer.writeheader()

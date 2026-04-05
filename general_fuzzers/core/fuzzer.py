@@ -1,6 +1,8 @@
 import hashlib
 import os
+import time
 from .config import FuzzerConfig
+from ..utils.blackbox_coverage import _fmt_time
 from ..executors.default_executor import DefaultExecutor
 from ..utils.is_interesting import isInteresting, make_coverage_oracle
 from ..utils.is_failure import isFailure
@@ -72,30 +74,49 @@ class Fuzzer:
                 print(f"Found failure with mutated input: {mutated_item}")
                 self.captured_failures.add(mutated_item)
             if self.interestingOracle(mutated_result, mutated_item):
-                print(f"Found interesting input: {mutated_item}")
-                self.queue.append(mutated_item)
+                if len(self.queue) < self.config.max_queue_size:
+                    print(f"Found interesting input: {mutated_item}")
+                    self.queue.append(mutated_item)
+                else:
+                    print(f"[Queue cap reached ({self.config.max_queue_size})] Discarding interesting input.")
         return False
 
 def fuzzer_main(targetProgram, flags = None, timeout = 2.0, g4file = None, initialSeeds=None):
     FuzzerInstance = Fuzzer(targetProgram, flags=flags, timeout=timeout, g4file=g4file, initialSeeds=initialSeeds)
     iterations = 0
     max_iter = FuzzerInstance.config.max_iterations
+    max_time = FuzzerInstance.config.max_time_seconds
+    max_queue = FuzzerInstance.config.max_queue_size
+    start_time = time.time()
+
     print(f"\n[Fuzzer] Starting. Max iterations: {max_iter}. Energy per seed: {FuzzerInstance.config.energy}.")
+    print(f"[Fuzzer] Max queue size: {max_queue}. Time limit: {f'{max_time}s' if max_time else 'none'}.")
     print(f"[Fuzzer] Each iteration = 1 seed + {FuzzerInstance.config.energy} mutations = {1 + FuzzerInstance.config.energy} subprocess calls.\n")
+
+    stop_reason = "queue empty"
     while len(FuzzerInstance.queue) > 0:
+        elapsed = time.time() - start_time
         if iterations >= max_iter:
-            print(f"\n[Fuzzer] Reached max iterations ({max_iter}). Stopping.")
+            stop_reason = f"max iterations ({max_iter})"
+            break
+        if max_time is not None and elapsed >= max_time:
+            stop_reason = f"time limit ({max_time}s)"
             break
         item = FuzzerInstance.queue.pop(0)
         item = item if isinstance(item, bytes) else item.encode()
-        print(f"\n[{iterations+1}/{max_iter}] Queue size: {len(FuzzerInstance.queue)+1} | "
-              f"Failures: {len(FuzzerInstance.captured_failures)} | "
-              f"Unique behaviors: {len(FuzzerInstance.coverageTracker.seen_fingerprints) if FuzzerInstance.coverageTracker else 'N/A'}")
+        elapsed = time.time() - start_time
+        unique_b = len(FuzzerInstance.coverageTracker.seen_fingerprints) if FuzzerInstance.coverageTracker else "N/A"
+        print(f"\n[{iterations+1}/{max_iter}] Elapsed: {_fmt_time(elapsed)} | Queue: {len(FuzzerInstance.queue)+1} | "
+              f"Failures: {len(FuzzerInstance.captured_failures)} | Unique behaviors: {unique_b}")
         print(f"Testing seed: {item[:80]}{'...' if len(item) > 80 else ''}")
         FuzzerInstance.run(item)
         iterations += 1
-    print(f"\n[Fuzzer] Done. Total seeds processed: {iterations}")
-    print(f"Captured failures: {len(FuzzerInstance.captured_failures)}")
+
+    total_elapsed = time.time() - start_time
+    print(f"\n[Fuzzer] Stopped: {stop_reason}")
+    print(f"[Fuzzer] Total seeds processed : {iterations}")
+    print(f"[Fuzzer] Total elapsed time    : {_fmt_time(total_elapsed)}")
+    print(f"[Fuzzer] Captured failures     : {len(FuzzerInstance.captured_failures)}")
     if FuzzerInstance.coverageTracker is not None:
         FuzzerInstance.coverageTracker.print_report()
         log_path = os.path.join("general_fuzzers", "logs", "blackbox_coverage.csv")
