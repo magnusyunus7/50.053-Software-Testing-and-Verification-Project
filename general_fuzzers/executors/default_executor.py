@@ -29,13 +29,20 @@ class DefaultExecutor(Executor):
         else:
             cmd = [self.target_program] + self.args
 
+        if isinstance(inp, bytes):
+            inp_str = inp.decode(errors="replace").strip()
+        else:
+            inp_str = str(inp).strip()
+
+        cmd = cmd + [inp_str]
         try:
             result = subprocess.run(
                 cmd,
-                input=inp,
+                stdin=subprocess.DEVNULL,
                 capture_output=True,
                 timeout=self.timeout
             )
+
             return {
                 "returncode": result.returncode,
                 "stdout": result.stdout.decode(errors="replace"),
