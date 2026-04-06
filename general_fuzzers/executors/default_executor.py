@@ -1,4 +1,5 @@
 import subprocess
+import sys
 from .executor_child import Executor
 
 
@@ -11,7 +12,11 @@ class DefaultExecutor(Executor):
     def run(self, inp):
         if isinstance(inp, str):
             inp = inp.encode('utf-8')
-        cmd = [self.target_program] + self.args
+        # Prepend the current Python interpreter for .py targets so they run correctly
+        if self.target_program.endswith(".py"):
+            cmd = [sys.executable, self.target_program] + self.args
+        else:
+            cmd = [self.target_program] + self.args
         try:
             result = subprocess.run(cmd + [inp],capture_output=True,timeout=self.timeout,)
             return {
