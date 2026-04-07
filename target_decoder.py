@@ -1,7 +1,8 @@
 import sys
 import os
 
-dir_path = "/mnt/d/SUTD Files/Term 8/Software Testing/Project/STV_Grp4"
+# dir_path = "/mnt/d/SUTD Files/Term 8/Software Testing/Project/STV_Grp4"
+dir_path = "/mnt/c/Users/bunso/Desktop/SUTD/STV_Grp4"
 sys.path.insert(0, dir_path)
 sys.path.insert(0, os.path.join(dir_path, "json-decoder/json-decoder-main"))
 

@@ -151,9 +151,26 @@ class BlackboxCoverage:
         os.makedirs(os.path.dirname(os.path.abspath(path)), exist_ok=True)
 
         fieldnames = ["fingerprint_id", "timestamp", "hit_count", "description", "input"]
+
+        def _safe_csv_value(value):
+            # Guard CSV writer from control chars produced by fuzzed outputs.
+            if value is None:
+                return ""
+            text = str(value)
+            return text.replace("\x00", "<NUL>")
+
+        safe_rows = []
+        for entry in self.behavior_log:
+            safe_rows.append({k: _safe_csv_value(entry.get(k, "")) for k in fieldnames})
+
         with open(path, "w", newline="", encoding="utf-8") as f:
-            writer = csv.DictWriter(f, fieldnames=fieldnames)
+            writer = csv.DictWriter(
+                f,
+                fieldnames=fieldnames,
+                quoting=csv.QUOTE_ALL,
+                escapechar="\\",
+            )
             writer.writeheader()
-            writer.writerows(self.behavior_log)
+            writer.writerows(safe_rows)
 
         print(f"[Coverage] Behavior log written to: {path}")
