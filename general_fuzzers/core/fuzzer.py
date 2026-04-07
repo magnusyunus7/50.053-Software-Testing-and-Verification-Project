@@ -7,7 +7,7 @@ from ..executors.default_executor import DefaultExecutor
 from ..utils.is_interesting import isInteresting, get_coverage_summary, make_coverage_oracle
 from ..utils.is_failure import isFailure
 from ..utils.blackbox_coverage import BlackboxCoverage, _fmt_time
-from .mutators import RadamsaMutator
+from .mutators import RadamsaMutator, AntlrMutator, SmartMutator, CombinedMutator
 from g4_generator import generate_from_grammar
 
 SCRIPT_INTERPRETERS = {
@@ -38,7 +38,13 @@ class Fuzzer:
             self.interestingOracle = make_coverage_oracle(self.coverageTracker)
         else:
             self.interestingOracle = interestingOracle
-        self.mutator = RadamsaMutator()
+        # Use CombinedMutator for JSON (SmartMutator + AntlrMutator 50/50),
+        # SmartMutator for everything else (IPv4, IPv6, CIDR).
+        if self.g4file and "json" in self.g4file.lower():
+            self.mutator = CombinedMutator(self.g4file, flag="all")
+        else:
+            self.mutator = SmartMutator(flag="all")
+        print(f"Using mutator: {type(self.mutator).__name__}")
         self.queue = initialSeeds if initialSeeds else generate_from_grammar(self.g4file, num_samples=10)
         self.visited = set()
         self.captured_failures = set()
