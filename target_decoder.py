@@ -1,12 +1,14 @@
 import sys
 import os
-sys.path.insert(0, "/mnt/c/Users/Ernes/Documents/GitHub/STV_Grp4")
-sys.path.insert(0, "/mnt/c/Users/Ernes/Documents/GitHub/STV_Grp4/json-decoder/json-decoder-main")
+
+dir_path = "/mnt/d/SUTD Files/Term 8/Software Testing/Project/STV_Grp4"
+sys.path.insert(0, dir_path)
+sys.path.insert(0, os.path.join(dir_path, "json-decoder/json-decoder-main"))
 
 from buggy_json import decoder_stv
 from general_fuzzers.utils.whitebox_tracer import make_tracer
 
-TARGET_FILE = "/mnt/c/Users/Ernes/Documents/GitHub/STV_Grp4/json-decoder/json-decoder-main/buggy_json/decoder_stv.py"
+TARGET_FILE = os.path.join(dir_path, "json-decoder/json-decoder-main/buggy_json/decoder_stv.py")
 
 def main():
     input_data = sys.stdin.read()

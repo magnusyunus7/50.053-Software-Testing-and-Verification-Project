@@ -1,10 +1,22 @@
 import ast
+import random
 
 seen_lines = set()
 total_lines_in_file = None
 
-def isInteresting(result):
+
+def make_coverage_oracle(coverage_tracker):
+    """Factory: returns an isInteresting oracle backed by a BlackboxCoverage tracker."""
+    def isInteresting(result, input_bytes=None):
+        return coverage_tracker.update(result, input_bytes)
+    return isInteresting
+
+
+def isInteresting(result, input_bytes=None):
     stderr = result.get("stderr", "")
+    # Handle bytes stderr (returned by the new executor) transparently
+    if isinstance(stderr, bytes):
+        stderr = stderr.decode(errors="replace")
     for line in stderr.splitlines():
         if line.startswith("COVERED_LINES:"):
             new_lines = set(ast.literal_eval(line.split(":", 1)[1]))

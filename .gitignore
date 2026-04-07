@@ -1,5 +1,5 @@
 .venv/
 venv/
-pycache/
+__pycache__/
 .coverage*
 logs/

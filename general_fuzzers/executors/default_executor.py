@@ -43,12 +43,16 @@ class DefaultExecutor(Executor):
                 timeout=self.timeout
             )
 
+            rc = result.returncode
             return {
-                "returncode": result.returncode,
+                "returncode": rc,
+                "exit_code":  rc,                                   # alias for blackbox compat
                 "stdout": result.stdout.decode(errors="replace"),
-                "stderr": result.stderr.decode(errors="replace")
+                "stderr": result.stderr.decode(errors="replace"),
+                "timeout": False,
+                "command": cmd,
             }
         except subprocess.TimeoutExpired:
-            return {"returncode": -1, "stdout": "", "stderr": "Timeout"}
+            return {"returncode": -1, "exit_code": -1, "stdout": "", "stderr": "Timeout", "timeout": True, "command": cmd}
         except Exception as e:
-            return {"returncode": -1, "stdout": "", "stderr": str(e)}
+            return {"returncode": -1, "exit_code": -1, "stdout": "", "stderr": str(e), "timeout": False, "command": cmd}
