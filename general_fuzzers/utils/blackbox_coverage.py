@@ -31,10 +31,14 @@ class BlackboxCoverage:
     def _normalize_output(self, output_bytes):
         if not output_bytes:
             return ""
-        try:
-            text = output_bytes.decode("utf-8", errors="replace")
-        except Exception:
-            return repr(output_bytes[:50])
+        # Handle both bytes (STV_Grp4_Main executor) and str (STV_Grp4 executor)
+        if isinstance(output_bytes, str):
+            text = output_bytes
+        else:
+            try:
+                text = output_bytes.decode("utf-8", errors="replace")
+            except Exception:
+                return repr(output_bytes[:50])
         # Drop the first line if it echoes the input (e.g. "Running ... with ipstr: <INPUT>")
         lines = text.splitlines()
         filtered = [l for l in lines if not re.search(r"(with ipstr|ipstr:|input:|Running)", l, re.IGNORECASE)]
@@ -50,8 +54,11 @@ class BlackboxCoverage:
     def _describe_result(self, result):
         exit_code = result.get("exit_code", "?")
         timeout = result.get("timeout", False)
-        stdout = (result.get("stdout", b"") or b"").decode("utf-8", errors="replace").strip()
-        stderr = (result.get("stderr", b"") or b"").decode("utf-8", errors="replace").strip()
+        # Handle both bytes and str for stdout/stderr
+        raw_stdout = result.get("stdout", b"") or b""
+        raw_stderr = result.get("stderr", b"") or b""
+        stdout = raw_stdout.decode("utf-8", errors="replace").strip() if isinstance(raw_stdout, bytes) else raw_stdout.strip()
+        stderr = raw_stderr.decode("utf-8", errors="replace").strip() if isinstance(raw_stderr, bytes) else raw_stderr.strip()
 
         if timeout:
             return "TIMEOUT"

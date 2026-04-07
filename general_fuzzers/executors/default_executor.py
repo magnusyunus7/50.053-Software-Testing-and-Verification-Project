@@ -1,45 +1,58 @@
-import subprocess
+import os
 import sys
+import subprocess
 from .executor_child import Executor
 
+SCRIPT_INTERPRETERS = {
+    ".py":  [sys.executable],
+    ".sh":  ["bash"],
+    ".rb":  ["ruby"],
+    ".js":  ["node"],
+    ".pl":  ["perl"],
+    ".php": ["php"],
+}
 
 class DefaultExecutor(Executor):
-    def __init__(self, target_program=None, flags=None, timeout=2):
+    def __init__(self, target_program=None, is_script=False, flags=None, timeout=2):
         self.target_program = target_program
         self.args = flags or []
         self.timeout = timeout
+        _, ext = os.path.splitext(self.target_program)
+        if is_script:
+            self.interpreter = SCRIPT_INTERPRETERS.get(ext.lower(), [sys.executable])
+        else:
+            self.interpreter = None
 
     def run(self, inp):
-        if isinstance(inp, str):
-            inp = inp.encode('utf-8')
-        # Prepend the current Python interpreter for .py targets so they run correctly
-        if self.target_program.endswith(".py"):
-            cmd = [sys.executable, self.target_program] + self.args
+        if self.interpreter:
+            cmd = self.interpreter + [self.target_program] + self.args
         else:
             cmd = [self.target_program] + self.args
+
+        if isinstance(inp, bytes):
+            inp_str = inp.decode(errors="replace").strip()
+        else:
+            inp_str = str(inp).strip()
+
+        cmd = cmd + [inp_str]
         try:
-            result = subprocess.run(cmd + [inp],capture_output=True,timeout=self.timeout,)
+            result = subprocess.run(
+                cmd,
+                stdin=subprocess.DEVNULL,
+                capture_output=True,
+                timeout=self.timeout
+            )
+
+            rc = result.returncode
             return {
-                "exit_code": result.returncode,
-                "stdout": result.stdout,
-                "stderr": result.stderr,
+                "returncode": rc,
+                "exit_code":  rc,                                   # alias for blackbox compat
+                "stdout": result.stdout.decode(errors="replace"),
+                "stderr": result.stderr.decode(errors="replace"),
                 "timeout": False,
-                "command": cmd
+                "command": cmd,
             }
         except subprocess.TimeoutExpired:
-            return {
-                "exit_code": -1,
-                "stdout": b"",
-                "stderr": b"",
-                "timeout": True,
-                "command": cmd
-            }
-
+            return {"returncode": -1, "exit_code": -1, "stdout": "", "stderr": "Timeout", "timeout": True, "command": cmd}
         except Exception as e:
-            return {
-                "exit_code": -1,
-                "stdout": b"",
-                "stderr": str(e).encode(),
-                "timeout": False,
-                "command": cmd
-            }
+            return {"returncode": -1, "exit_code": -1, "stdout": "", "stderr": str(e), "timeout": False, "command": cmd}
