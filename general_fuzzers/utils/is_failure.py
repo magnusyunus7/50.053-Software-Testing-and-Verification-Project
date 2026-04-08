@@ -23,6 +23,6 @@ def isFailure(result):
 
     if "Exception" in stdout or "Exception" in stderr:  # removed b prefix
         return True
-    #print(exit_code, stdout, stderr)
-    #print("\n")
+    print(exit_code, stdout, stderr)
+    print("\n")
     return False

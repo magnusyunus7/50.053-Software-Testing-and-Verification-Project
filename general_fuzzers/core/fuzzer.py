@@ -157,11 +157,8 @@ if __name__ == "__main__":
         coverage_target = None
 
     # Flags (optional list)
-    if not is_script:
-        flags_input = input("Enter flags (space-separated (E.g. --ipstr --verbose --debug), or press Enter for none): ").strip()
-        flags = list(flags_input.split()) if flags_input else None
-    else:
-        flags = None
+    flags_input = input("Enter flags (space-separated (E.g. --ipstr --verbose --debug), or press Enter for none): ").strip()
+    flags = list(flags_input.split()) if flags_input else None
 
     # Timeout (optional, default 2.0)
     timeout_input = input("Enter timeout in seconds (default 2.0): ").strip()
@@ -218,7 +215,8 @@ if __name__ == "__main__":
 
 #To start  running in CLI : PYTHONPATH=$PYTHONPATH:json-decoder/json-decoder-main python -m general_fuzzers.core.fuzzer
 
-#target_decoder.py
+#json-decoder/json-decoder-main/json_decoder_stv.py
 #s
-#json-decoder/json-decoder-main/buggy_json/decoder_stv.py
+# --show-coverage  --str-json
+#general_fuzzers/g4_files/json.g4
 #{"name":"Alice","age":30} {"key":"\b"} "\u123"
