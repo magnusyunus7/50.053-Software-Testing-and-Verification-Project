@@ -1,13 +1,12 @@
 import os
 import sys
 import time
-import subprocess
 from .config import FuzzerConfig
 from ..executors.default_executor import DefaultExecutor
 from ..utils.is_interesting import isInteresting, get_coverage_summary, make_coverage_oracle
 from ..utils.is_failure import isFailure
 from ..utils.blackbox_coverage import BlackboxCoverage, _fmt_time
-from .mutators import RadamsaMutator, AntlrMutator, SmartMutator, CombinedMutator
+from .mutators import RadamsaMutator, AntlrMutator, SmartMutator
 from g4_generator import generate_from_grammar
 
 SCRIPT_INTERPRETERS = {
@@ -20,7 +19,7 @@ SCRIPT_INTERPRETERS = {
 }
 
 class Fuzzer:
-    def __init__(self, targetProgram, is_script=False, flags = None, timeout = 2.0, config = None, g4file = None, initialSeeds=None, failureOracle=isFailure, interestingOracle=isInteresting, coverageTracker=None):
+    def __init__(self, targetProgram, is_script=False, flags = None, timeout = 2.0, config = None, g4file = None, initialSeeds=None, failureOracle=isFailure, interestingOracle=isInteresting, coverageTracker=None, mutator_type="antlr"):
         self.config = config if config else FuzzerConfig()
         self.g4file = g4file if g4file else "general_fuzzers/g4_files/default.g4"
         self.executor = DefaultExecutor(targetProgram, is_script=is_script, flags=flags or [], timeout=timeout)
@@ -38,12 +37,14 @@ class Fuzzer:
             self.interestingOracle = make_coverage_oracle(self.coverageTracker)
         else:
             self.interestingOracle = interestingOracle
-        # Use CombinedMutator for JSON (SmartMutator + AntlrMutator 50/50),
-        # SmartMutator for everything else (IPv4, IPv6, CIDR).
-        if self.g4file and "json" in self.g4file.lower():
-            self.mutator = CombinedMutator(self.g4file, flag="all")
-        else:
+
+        if mutator_type == "radamsa":
+            self.mutator = RadamsaMutator()
+        elif mutator_type == "smart":
             self.mutator = SmartMutator(flag="all")
+        else:
+            self.mutator = AntlrMutator(self.g4file)
+
         print(f"Using mutator: {type(self.mutator).__name__}")
         self.queue = initialSeeds if initialSeeds else generate_from_grammar(self.g4file, num_samples=10)
         self.visited = set()
@@ -93,8 +94,8 @@ class Fuzzer:
                     print(f"[Queue cap reached ({self.config.max_queue_size})] Discarding interesting input.")
         return False
 
-def fuzzer_main(targetProgram, is_script=False, coverage_target=None, flags=None, timeout=2.0, g4file=None, initialSeeds=None):
-    FuzzerInstance = Fuzzer(targetProgram, is_script=is_script, flags=flags, timeout=timeout, g4file=g4file, initialSeeds=initialSeeds)
+def fuzzer_main(targetProgram, is_script=False, coverage_target=None, flags=None, timeout=2.0, g4file=None, initialSeeds=None, mutator_type="antlr"):
+    FuzzerInstance = Fuzzer(targetProgram, is_script=is_script, flags=flags, timeout=timeout, g4file=g4file, initialSeeds=initialSeeds, mutator_type=mutator_type)
     iterations = 0
     max_iter = FuzzerInstance.config.max_iterations
     max_time = FuzzerInstance.config.max_time_seconds
@@ -177,6 +178,9 @@ if __name__ == "__main__":
     seeds_input = input("Enter initial seeds (space-separated, or press Enter for none): ").strip()
     initialSeeds = seeds_input.split() if seeds_input else None
 
+    # Mutator type
+    mutator_type = input("Mutator type (radamsa/antlr/smart, default=antlr): ").strip() or "antlr"
+
     print("\nStarting fuzzer with the following settings:")
     print(f"  Target          : {targetProgram}")
     print(f"  Type            : {'Script' if is_script else 'Binary'}")
@@ -185,6 +189,7 @@ if __name__ == "__main__":
     print(f"  Timeout         : {timeout} seconds")
     print(f"  G4 File         : {g4file}")
     print(f"  Initial Seeds   : {initialSeeds}")
+    print(f"  Mutator Type    : {mutator_type}")
     print("-" * 60)
 
     # Launch the fuzzer
@@ -195,7 +200,8 @@ if __name__ == "__main__":
         flags=flags,
         timeout=timeout,
         g4file=g4file,
-        initialSeeds=initialSeeds
+        initialSeeds=initialSeeds,
+        mutator_type=mutator_type
     )
 
 # IPv4-IPv6-parser/IPv4-IPv6-parser-main/bin/linux-ipv4-parser
