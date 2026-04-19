@@ -6,6 +6,7 @@ from ..executors.default_executor import DefaultExecutor
 from ..utils.is_interesting import isInteresting, get_coverage_summary, make_coverage_oracle
 from ..utils.is_failure import isFailure
 from ..utils.choose_next import chooseNext
+from ..utils.assign_energy import assignEnergy
 from ..utils.blackbox_coverage import BlackboxCoverage, _fmt_time
 from .mutators import RadamsaMutator, AntlrMutator, SmartMutator
 from g4_generator import generate_from_grammar
@@ -80,7 +81,8 @@ class Fuzzer:
         if self.failureOracle(result):
             print(f"Found failure with input: {item}")
             self.captured_failures.add(item)
-        for _ in range(self.config.energy):
+        energy = assignEnergy(item, self.coverageTracker)
+        for _ in range(energy):
             mutated_item = self.mutator.mutate(item)
             # Execute the mutation first so the oracle receives the actual result
             mutated_result = self.executor.run(mutated_item)
