@@ -3,7 +3,7 @@ import sys
 import time
 from .config import FuzzerConfig
 from ..executors.default_executor import DefaultExecutor
-from ..utils.is_interesting import isInteresting, get_coverage_summary, make_coverage_oracle
+from ..utils.is_interesting import isInteresting, make_coverage_oracle
 from ..utils.is_failure import isFailure
 from ..utils.choose_next import chooseNext
 from ..utils.blackbox_coverage import BlackboxCoverage, _fmt_time
@@ -20,7 +20,7 @@ SCRIPT_INTERPRETERS = {
 }
 
 class Fuzzer:
-    def __init__(self, targetProgram, is_script=False, flags = None, timeout = 2.0, config = None, g4file = None, initialSeeds=None, failureOracle=isFailure, interestingOracle=isInteresting, coverageTracker=None, mutator_type="antlr"):
+    def __init__(self, targetProgram, is_script=False, flags=None, timeout=2.0, config=None, g4file=None, initialSeeds=None, failureOracle=isFailure, interestingOracle=isInteresting, coverageTracker=None, mutator_type="antlr"):
         self.config = config if config else FuzzerConfig()
         self.g4file = g4file if g4file else "general_fuzzers/g4_files/default.g4"
         self.executor = DefaultExecutor(targetProgram, is_script=is_script, flags=flags or [], timeout=timeout)
@@ -51,22 +51,8 @@ class Fuzzer:
         self.visited = set()
         self.captured_failures = set()
 
-    # def normalise_seeds_to_bytes(self, seeds):
-    #     normalised_seeds = []
-    #     for seed in seeds:
-    #         if isinstance(seed, bytes):
-    #             normalised_seeds.append(seed)
-    #         elif isinstance(seed, str):
-    #             normalised_seeds.append(seed.encode())
-    #         else:
-    #             raise ValueError(f"Unsupported seed type: {type(seed)}. Seeds must be of type bytes or str.")
-    #     return normalised_seeds
-
-    # def hash_item(self,item):
-    #     return hashlib.sha256(item).hexdigest()
-    
     def run(self, item):
-        if len(item) > self.config.max_input_size: # Might cause buffer overflow error to not be captured.
+        if len(item) > self.config.max_input_size:
             print(f"Skipping item of size {len(item)} as it exceeds max input size of {self.config.max_input_size}.")
             return False
         if self.config.deduplicate and item in self.visited:
@@ -95,7 +81,7 @@ class Fuzzer:
                     print(f"[Queue cap reached ({self.config.max_queue_size})] Discarding interesting input.")
         return False
 
-def fuzzer_main(targetProgram, is_script=False, coverage_target=None, flags=None, timeout=2.0, g4file=None, initialSeeds=None, mutator_type="antlr"):
+def fuzzer_main(targetProgram, is_script=False, flags=None, timeout=2.0, g4file=None, initialSeeds=None, mutator_type="antlr"):
     FuzzerInstance = Fuzzer(targetProgram, is_script=is_script, flags=flags, timeout=timeout, g4file=g4file, initialSeeds=initialSeeds, mutator_type=mutator_type)
     iterations = 0
     max_iter = FuzzerInstance.config.max_iterations
@@ -137,7 +123,6 @@ def fuzzer_main(targetProgram, is_script=False, coverage_target=None, flags=None
         FuzzerInstance.coverageTracker.print_report()
         log_path = os.path.join("general_fuzzers", "logs", "blackbox_coverage.csv")
         FuzzerInstance.coverageTracker.export_csv(log_path)
-    get_coverage_summary(coverage_target)
 
 if __name__ == "__main__":
     print("=== Simple Fuzzer Launcher ===\n")
@@ -154,11 +139,6 @@ if __name__ == "__main__":
         print("Please enter 'b' for binary or 's' for script.")
         target_type = input("Is this a binary or a script? (b/s): ").strip().lower()
     is_script = target_type == "s"
-
-    # Ask for coverage target file (optional)
-    coverage_target = input("Enter path to file to measure coverage on (or press Enter to skip): ").strip()
-    if not coverage_target:
-        coverage_target = None
 
     # Flags (optional list)
     flags_input = input("Enter flags (space-separated (E.g. --ipstr --verbose --debug), or press Enter for none): ").strip()
@@ -187,7 +167,6 @@ if __name__ == "__main__":
     print("\nStarting fuzzer with the following settings:")
     print(f"  Target          : {targetProgram}")
     print(f"  Type            : {'Script' if is_script else 'Binary'}")
-    print(f"  Coverage Target : {coverage_target}")
     print(f"  Flags           : {flags}")
     print(f"  Timeout         : {timeout} seconds")
     print(f"  G4 File         : {g4file}")
@@ -199,7 +178,6 @@ if __name__ == "__main__":
     fuzzer_main(
         targetProgram=targetProgram,
         is_script=is_script,
-        coverage_target=coverage_target,
         flags=flags,
         timeout=timeout,
         g4file=g4file,
@@ -224,7 +202,7 @@ if __name__ == "__main__":
 
 #To start  running in CLI : PYTHONPATH=$PYTHONPATH:json-decoder/json-decoder-main python -m general_fuzzers.core.fuzzer
 
-#json-decoder/json-decoder-main/json_decoder_stv.py
+#json-decoder/json-decoder-main/target_decoder_stv.py
 #s
 # --show-coverage  --str-json
 #general_fuzzers/g4_files/json.g4

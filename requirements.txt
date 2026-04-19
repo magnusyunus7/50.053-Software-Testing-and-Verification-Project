@@ -1,13 +1,14 @@
-antlr4-python3-runtime==4.13.1
+antlr4-python3-runtime==4.13.2
 attrs==26.1.0
 cattrs==26.1.0
 crosshair-tool==0.0.102
-grammarinator>=19.0
+grammarinator==26.1
 importlib_metadata==9.0.0
 importlib_resources==6.5.2
 lsprotocol==2025.0.0
 mypy_extensions==1.1.0
 packaging==26.0
+pandas==2.2.2
 pygls==2.1.0
 pyradamsa==0.1.1
 typeshed_client==2.9.0
