@@ -14,7 +14,6 @@ def make_coverage_oracle(coverage_tracker):
 
 def isInteresting(result, input_bytes=None):
     stderr = result.get("stderr", "")
-    # Handle bytes stderr (returned by the new executor) transparently
     if isinstance(stderr, bytes):
         stderr = stderr.decode(errors="replace")
     for line in stderr.splitlines():

@@ -5,6 +5,7 @@ from .config import FuzzerConfig
 from ..executors.default_executor import DefaultExecutor
 from ..utils.is_interesting import isInteresting, get_coverage_summary, make_coverage_oracle
 from ..utils.is_failure import isFailure
+from ..utils.choose_next import chooseNext
 from ..utils.blackbox_coverage import BlackboxCoverage, _fmt_time
 from .mutators import RadamsaMutator, AntlrMutator, SmartMutator
 from g4_generator import generate_from_grammar
@@ -115,7 +116,9 @@ def fuzzer_main(targetProgram, is_script=False, coverage_target=None, flags=None
         if max_time is not None and elapsed >= max_time:
             stop_reason = f"time limit ({max_time}s)"
             break
-        item = FuzzerInstance.queue.pop(0)
+        item = chooseNext(FuzzerInstance.queue, FuzzerInstance.coverageTracker)
+        if item is None:
+            break
         item = item if isinstance(item, bytes) else item.encode()
         elapsed = time.time() - start_time
         unique_b = len(FuzzerInstance.coverageTracker.seen_fingerprints) if FuzzerInstance.coverageTracker else "N/A"
