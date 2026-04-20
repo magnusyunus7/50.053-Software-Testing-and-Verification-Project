@@ -25,6 +25,8 @@ class BlackboxCoverage:
         self.seen_fingerprints = {}
         self._fp_to_log_idx = {}   # fingerprint -> index in behavior_log
         self.behavior_log = []
+        self.seed_branch_counts = {}  # seed_bytes -> unique behaviors triggered
+        self.seed_line_counts   = {}  # seed_bytes -> new lines triggered
         self.total_executions = 0
         self._start_time = time.time()
 
@@ -79,10 +81,13 @@ class BlackboxCoverage:
     def update(self, result, input_bytes=None):
         self.total_executions += 1
         fp = self.compute_fingerprint(result)
+        seed_key = input_bytes if isinstance(input_bytes, bytes) else (input_bytes or b"").encode()
 
         if fp not in self.seen_fingerprints:
             # New behavior — record it
             self.seen_fingerprints[fp] = 1
+            if seed_key:
+                self.seed_branch_counts[seed_key] = self.seed_branch_counts.get(seed_key, 0) + 1
 
             input_str = ""
             if input_bytes is not None:
