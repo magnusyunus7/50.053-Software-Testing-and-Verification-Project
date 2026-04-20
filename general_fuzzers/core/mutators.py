@@ -515,17 +515,20 @@ class AntlrMutator:
         raise ValueError("Node not found in parent's children")
 
     def _op_replace(self, nodes):
+        print("[ANTLRMutator] Applying mutation: Replace")
         rule_nodes = [n for n in nodes if not isinstance(n, TerminalNodeImpl)]
         if len(rule_nodes) < 2:
             return
         node = random.choice(rule_nodes)
         same_type = [n for n in rule_nodes if type(n) == type(node) and n is not node]
         if not same_type:
+            print("[ANTLRMutator] Replace operation abandoned")
             return
         replacement = self._clone_tree(random.choice(same_type))
         self._swap_in_parent(node, replacement)
 
     def _op_delete(self, nodes):
+        print("[ANTLRMutator] Applying mutation: Delete")
         candidates = [
             n for n in nodes
             if not isinstance(n, TerminalNodeImpl)
@@ -534,12 +537,14 @@ class AntlrMutator:
                     if not isinstance(c, TerminalNodeImpl)]) > 1
         ]
         if not candidates:
+            print("[ANTLRMutator] Delete operation abandoned")
             return
         node   = random.choice(candidates)
         parent = node.parentCtx
         parent.children = [c for c in parent.children if c is not node]
 
     def _op_duplicate(self, nodes):
+        print("[ANTLRMutator] Applying mutation: Duplicate")
         candidates = [
             n for n in nodes
             if not isinstance(n, TerminalNodeImpl)
@@ -547,6 +552,7 @@ class AntlrMutator:
             and sum(1 for c in n.parentCtx.children if type(c) == type(n)) >= 1
         ]
         if not candidates:
+            print("[ANTLRMutator] Duplicate operation abandoned")
             return
         node   = random.choice(candidates)
         parent = node.parentCtx
@@ -556,6 +562,7 @@ class AntlrMutator:
         parent.children.insert(idx + 1, clone)
 
     def _op_hoist(self, nodes):
+        print("[ANTLRMutator] Applying mutation: Hoist")
         rule_nodes = [n for n in nodes if not isinstance(n, TerminalNodeImpl)]
         candidates = [
             n for n in rule_nodes
@@ -564,6 +571,7 @@ class AntlrMutator:
                     if not isinstance(c, TerminalNodeImpl))
         ]
         if not candidates:
+            print("[ANTLRMutator] Hoist operation abandoned")
             return
         node = random.choice(candidates)
         same_type_children = [
@@ -574,6 +582,7 @@ class AntlrMutator:
         self._swap_in_parent(node, chosen)
 
     def _op_splice(self, nodes):
+        print("[ANTLRMutator] Applying mutation: Splice")
         rule_nodes = [n for n in nodes if not isinstance(n, TerminalNodeImpl)]
         candidates = []
         for n in rule_nodes:
@@ -584,6 +593,7 @@ class AntlrMutator:
             if type(parent) == type(grandparent):
                 candidates.append(n)
         if not candidates:
+            print("[ANTLRMutator] Hoist operation abandoned")
             return
         node    = random.choice(candidates)
         parent  = node.parentCtx
