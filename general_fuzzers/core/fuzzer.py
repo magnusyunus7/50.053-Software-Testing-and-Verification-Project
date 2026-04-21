@@ -11,6 +11,7 @@ from ..utils.choose_next import chooseNext
 from ..utils.assign_energy import assignEnergy
 from ..utils.blackbox_coverage import BlackboxCoverage, _fmt_time
 from ..utils.whitebox_coverage import WhiteboxCoverage
+from ..utils.experiment_logger import ExperimentLogger
 from .mutators import RadamsaMutator, AntlrMutator, SmartMutator
 from g4_generator import generate_from_grammar
 
@@ -178,9 +179,16 @@ def fuzzer_main(targetProgram, is_script=False, flags=None, timeout=2.0, g4file=
     max_time = FuzzerInstance.config.max_time_seconds
     max_queue = FuzzerInstance.config.max_queue_size
     start_time = time.time()
-
-    # Running log of energy assigned at each iteration, printed in full at the end
-    energy_log = []  # list of dicts: {iteration, seed, branch_delta, line_delta, energy}
+    logger = ExperimentLogger()
+    run_ctx = logger.begin_run(
+        target=targetProgram,
+        is_script=is_script,
+        mutator=mutator_type,
+        g4file=g4file,
+        flags=flags,
+        config=FuzzerInstance.config,
+        timeout=timeout,
+    )
 
     print(f"[Fuzzer] Max queue size: {max_queue}. Time limit: {f'{max_time}s' if max_time else 'none'}.")
 
@@ -206,29 +214,37 @@ def fuzzer_main(targetProgram, is_script=False, flags=None, timeout=2.0, g4file=
         print(f"Testing seed: {item[:80]}{'...' if len(item) > 80 else ''}")
 
         # Snapshot branch/line delta BEFORE run() so we see what assignEnergy will use
+        b_delta = "N/A"
+        l_delta = "N/A"
+        energy_preview = 5
         if FuzzerInstance.coverageTracker is not None:
             seed_key = item if isinstance(item, bytes) else item.encode()
             b_delta = FuzzerInstance.coverageTracker.seed_branch_counts.get(seed_key, 0)
             l_delta = FuzzerInstance.coverageTracker.seed_line_counts.get(seed_key, 0)
             energy_preview = assignEnergy(item, FuzzerInstance.coverageTracker)
             print(f"[ITER {iterations+1}] branch_delta={b_delta} | line_delta={l_delta} | energy={energy_preview}")
-            energy_log.append({
-                "iteration": iterations + 1,
-                "seed": item[:80].decode(errors="replace"),
-                "branch_delta": b_delta,
-                "line_delta": l_delta,
-                "energy": energy_preview,
-            })
-        else:
-            energy_log.append({
-                "iteration": iterations + 1,
-                "seed": item[:80].decode(errors="replace"),
-                "branch_delta": "N/A",
-                "line_delta": "N/A",
-                "energy": 5,  # default
-            })
-
+        failures_before = len(FuzzerInstance.captured_failures)
         FuzzerInstance.run(item)
+        failures_after = len(FuzzerInstance.captured_failures)
+        tracker = FuzzerInstance.coverageTracker
+        unique_behaviors = len(getattr(tracker, "seen_fingerprints", {})) if tracker is not None else 0
+        total_executions = getattr(tracker, "total_executions", 0) if tracker is not None else 0
+
+        logger.log_iteration(
+            ctx=run_ctx,
+            iteration=iterations + 1,
+            elapsed_seconds=time.time() - start_time,
+            seed=item,
+            queue_size=len(FuzzerInstance.queue),
+            failures_before=failures_before,
+            failures_after=failures_after,
+            unique_behaviors=unique_behaviors,
+            total_executions=total_executions,
+            branch_delta=b_delta,
+            line_delta=l_delta,
+            energy=energy_preview,
+        )
+
         iterations += 1
 
     total_elapsed = time.time() - start_time
@@ -237,16 +253,23 @@ def fuzzer_main(targetProgram, is_script=False, flags=None, timeout=2.0, g4file=
     print(f"[Fuzzer] Total elapsed time    : {_fmt_time(total_elapsed)}")
     print(f"[Fuzzer] Captured failures     : {len(FuzzerInstance.captured_failures)}")
 
-    # --- Full energy log table ---
-    print(f"\n{'='*75}")
-    print(f"  ENERGY LOG — all {iterations} iterations")
-    print(f"{'='*75}")
-    print(f"  {'Iter':>4}  {'Energy':>6}  {'BranchΔ':>8}  {'LineΔ':>6}  Seed")
-    print(f"  {'-'*4}  {'-'*6}  {'-'*8}  {'-'*6}  {'-'*40}")
-    for entry in energy_log:
-        print(f"  {entry['iteration']:>4}  {entry['energy']:>6}  {entry['branch_delta']:>8}  "
-              f"{entry['line_delta']:>6}  {entry['seed']}")
-    print(f"{'='*75}")
+    tracker = FuzzerInstance.coverageTracker
+    unique_behaviors = len(getattr(tracker, "seen_fingerprints", {})) if tracker is not None else 0
+    total_executions = getattr(tracker, "total_executions", 0) if tracker is not None else 0
+
+    logger.finalize_run(
+        ctx=run_ctx,
+        total_iterations=iterations,
+        elapsed_seconds=total_elapsed,
+        captured_failures=len(FuzzerInstance.captured_failures),
+        unique_behaviors=unique_behaviors,
+        total_executions=total_executions,
+        stop_reason=stop_reason,
+    )
+    logger.print_energy_table(run_ctx)
+    print(f"[Fuzzer] Run ID                : {run_ctx['run_id']}")
+    print(f"[Fuzzer] Per-seed trace log    : {logger.per_seed_path}")
+    print(f"[Fuzzer] Run summary log       : {logger.run_summary_path}")
 
     if FuzzerInstance.coverageTracker is not None:
         if isinstance(FuzzerInstance.coverageTracker, WhiteboxCoverage):
