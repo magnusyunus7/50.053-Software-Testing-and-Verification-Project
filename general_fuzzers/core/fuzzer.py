@@ -1,6 +1,8 @@
 import os
 import sys
 import time
+import json
+from pathlib import Path
 from .config import FuzzerConfig
 from ..executors.default_executor import DefaultExecutor
 from ..utils.is_interesting import isInteresting, make_coverage_oracle
@@ -8,9 +10,11 @@ from ..utils.is_failure import isFailure
 from ..utils.choose_next import chooseNext
 from ..utils.assign_energy import assignEnergy
 from ..utils.blackbox_coverage import BlackboxCoverage, _fmt_time
+from ..utils.whitebox_coverage import WhiteboxCoverage
 from .mutators import RadamsaMutator, AntlrMutator, SmartMutator
 from g4_generator import generate_from_grammar
 
+_WHITEBOX_LOG = "coverage_log.json"
 SCRIPT_INTERPRETERS = {
     ".py":  [sys.executable],
     ".sh":  ["bash"],
@@ -33,7 +37,17 @@ class Fuzzer:
         elif is_blackbox:
             self.coverageTracker = BlackboxCoverage()
         else:
-            self.coverageTracker = None
+            filter_kw = os.path.splitext(os.path.basename(targetProgram))[0]
+            self.coverageTracker = WhiteboxCoverage(filter_keyword="buggy_json") #Hardcoded DO change it
+
+        # Add to Fuzzer.__init__(), after self.coverageTracker is assigned
+        if isinstance(self.coverageTracker, WhiteboxCoverage):
+            for stale_file in (_WHITEBOX_LOG, ".coverage_whitebox.json"):
+                p = Path(stale_file)
+                if p.exists():
+                    p.unlink()
+                    print(f"[Whitebox] Cleared stale {stale_file} for fresh session.")
+            
         # Use coverage-guided oracle for blackbox targets
         if self.coverageTracker is not None:
             self.interestingOracle = make_coverage_oracle(self.coverageTracker)
@@ -48,9 +62,63 @@ class Fuzzer:
             self.mutator = AntlrMutator(self.g4file)
 
         print(f"Using mutator: {type(self.mutator).__name__}")
-        self.queue = initialSeeds if initialSeeds else generate_from_grammar(self.g4file, num_samples=10)
+        self.queue = initialSeeds if initialSeeds else generate_from_grammar(self.g4file, num_samples=50) #Hardcoded value
         self.visited = set()
         self.captured_failures = set()
+
+    def _update_whitebox_from_log(self, item):
+        try:
+            log = json.loads(Path(_WHITEBOX_LOG).read_text())
+        except (FileNotFoundError, json.JSONDecodeError):
+            print("[Whitebox] WARNING: could not read coverage_log.json")
+            return
+
+        if not log:
+            return
+
+        # Decode item to string to match what the subprocess logged
+        seed_str = item.decode() if isinstance(item, bytes) else item
+
+        # Find the most recent entry for this exact seed
+        current = None
+        for entry in reversed(log):
+            if entry.get("seed") == seed_str:
+                current = entry
+                break
+
+        if current is None:
+            print(f"[Whitebox] WARNING: no log entry found for seed {seed_str[:40]!r}")
+            return
+
+        current_idx = current["index"]
+
+        # Get the entry immediately before this one (by index) for delta
+        previous = None
+        for entry in reversed(log):
+            if entry["index"] == current_idx - 1:
+                previous = entry
+                break
+
+        if previous is not None:
+            branch_delta = current["branch_coverage"]["hit"] - previous["branch_coverage"]["hit"]
+            line_delta   = current["line_coverage"]["hit"]   - previous["line_coverage"]["hit"]
+        else:
+            # First entry ever — absolute hit count is the delta
+            branch_delta = current["branch_coverage"]["hit"]
+            line_delta   = current["line_coverage"]["hit"]
+
+        branch_delta = max(0, branch_delta)
+        line_delta   = max(0, line_delta)
+
+        print(f"[Whitebox] index={current_idx} | branch_delta={branch_delta} | line_delta={line_delta} | seed={seed_str[:40]!r}")
+
+        seed_key = item if isinstance(item, bytes) else item.encode()
+        self.coverageTracker.seed_branch_counts[seed_key] = branch_delta
+        self.coverageTracker.seed_line_counts[seed_key]   = line_delta
+        self.coverageTracker.total_executions += 1
+        fp = hash(current["branch_coverage"]["hit"])
+        self.coverageTracker.seen_fingerprints[fp] = \
+            self.coverageTracker.seen_fingerprints.get(fp, 0) + 1
 
     def run(self, item):
         if len(item) > self.config.max_input_size:
@@ -60,27 +128,47 @@ class Fuzzer:
             print(f"Skipping item as it has already been visited.")
             return False
         self.visited.add(item)
+
+        is_whitebox = isinstance(self.coverageTracker, WhiteboxCoverage)
+
         result = self.executor.run(item)
-        # Record original execution in coverage tracker (blackbox targets only)
+
         if self.coverageTracker is not None:
-            self.coverageTracker.update(result, item)
+            if is_whitebox:
+                # The subprocess wrote a new entry to coverage_log.json.
+                # Read the delta from the last two entries: current minus previous cumulative.
+                self._update_whitebox_from_log(item)
+            else:
+                self.coverageTracker.update(result, item)
+
         if self.failureOracle(result):
             print(f"Found failure with input: {item}")
             self.captured_failures.add(item)
+
         energy = assignEnergy(item, self.coverageTracker)
+        print(f"\n[ENERGY] Energy for seed: {item} : {energy}.")
+
         for _ in range(energy):
             mutated_item = self.mutator.mutate(item)
-            # Execute the mutation first so the oracle receives the actual result
             mutated_result = self.executor.run(mutated_item)
+
+            if self.coverageTracker is not None:
+                if is_whitebox:
+                    self._update_whitebox_from_log(mutated_item)
+                else:
+                    self.coverageTracker.update(mutated_result, mutated_item)
+
             if self.failureOracle(mutated_result):
                 print(f"Found failure with mutated input: {mutated_item}")
                 self.captured_failures.add(mutated_item)
+
             if self.interestingOracle(mutated_result, mutated_item):
                 if len(self.queue) < self.config.max_queue_size:
                     print(f"Found interesting input: {mutated_item}")
                     self.queue.append(mutated_item)
                 else:
                     print(f"[Queue cap reached ({self.config.max_queue_size})] Discarding interesting input.")
+
         return False
 
 def fuzzer_main(targetProgram, is_script=False, flags=None, timeout=2.0, g4file=None, initialSeeds=None, mutator_type="antlr"):
@@ -91,9 +179,10 @@ def fuzzer_main(targetProgram, is_script=False, flags=None, timeout=2.0, g4file=
     max_queue = FuzzerInstance.config.max_queue_size
     start_time = time.time()
 
-    print(f"\n[Fuzzer] Starting. Max iterations: {max_iter}. Energy per seed: {FuzzerInstance.config.energy}.")
+    # Running log of energy assigned at each iteration, printed in full at the end
+    energy_log = []  # list of dicts: {iteration, seed, branch_delta, line_delta, energy}
+
     print(f"[Fuzzer] Max queue size: {max_queue}. Time limit: {f'{max_time}s' if max_time else 'none'}.")
-    print(f"[Fuzzer] Each iteration = 1 seed + {FuzzerInstance.config.energy} mutations = {1 + FuzzerInstance.config.energy} subprocess calls.\n")
 
     stop_reason = "queue empty"
     while len(FuzzerInstance.queue) > 0:
@@ -104,15 +193,41 @@ def fuzzer_main(targetProgram, is_script=False, flags=None, timeout=2.0, g4file=
         if max_time is not None and elapsed >= max_time:
             stop_reason = f"time limit ({max_time}s)"
             break
+
         item = chooseNext(FuzzerInstance.queue, FuzzerInstance.coverageTracker)
         if item is None:
             break
         item = item if isinstance(item, bytes) else item.encode()
         elapsed = time.time() - start_time
         unique_b = len(FuzzerInstance.coverageTracker.seen_fingerprints) if FuzzerInstance.coverageTracker else "N/A"
+
         print(f"\n[{iterations+1}/{max_iter}] Elapsed: {_fmt_time(elapsed)} | Queue: {len(FuzzerInstance.queue)+1} | "
               f"Failures: {len(FuzzerInstance.captured_failures)} | Unique behaviors: {unique_b}")
         print(f"Testing seed: {item[:80]}{'...' if len(item) > 80 else ''}")
+
+        # Snapshot branch/line delta BEFORE run() so we see what assignEnergy will use
+        if FuzzerInstance.coverageTracker is not None:
+            seed_key = item if isinstance(item, bytes) else item.encode()
+            b_delta = FuzzerInstance.coverageTracker.seed_branch_counts.get(seed_key, 0)
+            l_delta = FuzzerInstance.coverageTracker.seed_line_counts.get(seed_key, 0)
+            energy_preview = assignEnergy(item, FuzzerInstance.coverageTracker)
+            print(f"[ITER {iterations+1}] branch_delta={b_delta} | line_delta={l_delta} | energy={energy_preview}")
+            energy_log.append({
+                "iteration": iterations + 1,
+                "seed": item[:80].decode(errors="replace"),
+                "branch_delta": b_delta,
+                "line_delta": l_delta,
+                "energy": energy_preview,
+            })
+        else:
+            energy_log.append({
+                "iteration": iterations + 1,
+                "seed": item[:80].decode(errors="replace"),
+                "branch_delta": "N/A",
+                "line_delta": "N/A",
+                "energy": 5,  # default
+            })
+
         FuzzerInstance.run(item)
         iterations += 1
 
@@ -121,10 +236,25 @@ def fuzzer_main(targetProgram, is_script=False, flags=None, timeout=2.0, g4file=
     print(f"[Fuzzer] Total seeds processed : {iterations}")
     print(f"[Fuzzer] Total elapsed time    : {_fmt_time(total_elapsed)}")
     print(f"[Fuzzer] Captured failures     : {len(FuzzerInstance.captured_failures)}")
+
+    # --- Full energy log table ---
+    print(f"\n{'='*75}")
+    print(f"  ENERGY LOG — all {iterations} iterations")
+    print(f"{'='*75}")
+    print(f"  {'Iter':>4}  {'Energy':>6}  {'BranchΔ':>8}  {'LineΔ':>6}  Seed")
+    print(f"  {'-'*4}  {'-'*6}  {'-'*8}  {'-'*6}  {'-'*40}")
+    for entry in energy_log:
+        print(f"  {entry['iteration']:>4}  {entry['energy']:>6}  {entry['branch_delta']:>8}  "
+              f"{entry['line_delta']:>6}  {entry['seed']}")
+    print(f"{'='*75}")
+
     if FuzzerInstance.coverageTracker is not None:
-        FuzzerInstance.coverageTracker.print_report()
-        log_path = os.path.join("general_fuzzers", "logs", "blackbox_coverage.csv")
-        FuzzerInstance.coverageTracker.export_csv(log_path)
+        if isinstance(FuzzerInstance.coverageTracker, WhiteboxCoverage):
+            FuzzerInstance.coverageTracker.report()
+        else:
+            FuzzerInstance.coverageTracker.print_report()
+            log_path = os.path.join("general_fuzzers", "logs", "blackbox_coverage.csv")
+            FuzzerInstance.coverageTracker.export_csv(log_path)
 
 if __name__ == "__main__":
     print("=== Simple Fuzzer Launcher ===\n")
@@ -208,4 +338,4 @@ if __name__ == "__main__":
 #s
 # --show-coverage  --str-json
 #general_fuzzers/g4_files/json.g4
-#{"name":"Alice","age":30} {"key":"\b"} "\u123"
+#{"name":"Alice","age":30} {"key":"\b"} {"key": "\u1234"}

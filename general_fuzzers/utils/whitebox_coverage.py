@@ -1,9 +1,3 @@
-"""
-white_box_tracer.py
-───────────────────
-Simple white-box coverage tracer using sys.settrace.
-"""
-
 from __future__ import annotations
 
 import ast
@@ -13,10 +7,7 @@ import sys
 from collections import defaultdict
 from pathlib import Path
 from datetime import datetime
-from typing import Optional, Dict, Set, Tuple, List, Any
 
-
-# ── AST analysis ─────────────────────────────────────────────────────────────
 
 def _branch_point_lines(path: str) -> set[int]:
     try:
@@ -37,7 +28,6 @@ def _branch_point_lines(path: str) -> set[int]:
 
 
 def _count_static_branch_edges(path: str) -> int:
-    """Generous branch counting to keep percentages ≤ 100% in decoder/scanner files."""
     try:
         source = Path(path).read_text(encoding="utf-8", errors="replace")
         tree = ast.parse(source)
@@ -52,7 +42,7 @@ def _count_static_branch_edges(path: str) -> int:
             edges += 2
         elif hasattr(ast, "TryStar") and isinstance(node, ast.TryStar):
             edges += 2
-        elif isinstance(node, ast.BoolOp):           # and/or chains
+        elif isinstance(node, ast.BoolOp):
             edges += max(2, (len(node.values) - 1) * 2)
         elif isinstance(node, (ast.Compare, ast.UnaryOp)):
             edges += 2
@@ -60,16 +50,14 @@ def _count_static_branch_edges(path: str) -> int:
 
 
 def _count_executable_lines(path: str) -> int:
+    _SKIP = (ast.Load, ast.Store, ast.Del, ast.arg,
+             ast.expr_context, ast.operator, ast.boolop,
+             ast.cmpop, ast.unaryop)
     try:
         source = Path(path).read_text(encoding="utf-8", errors="replace")
         tree = ast.parse(source)
-        lines: set[int] = set()
-        for node in ast.walk(tree):
-            if hasattr(node, "lineno") and not isinstance(node, (ast.Load, ast.Store, ast.Del,
-                    ast.arg, ast.expr_context, ast.operator, ast.boolop,
-                    ast.cmpop, ast.unaryop)):
-                lines.add(node.lineno)
-        return len(lines)
+        return len({n.lineno for n in ast.walk(tree)
+                    if hasattr(n, "lineno") and not isinstance(n, _SKIP)})
     except Exception:
         return 0
 
@@ -79,9 +67,7 @@ def _short_path(path: str) -> str:
     return str(Path(*parts[-2:])) if len(parts) >= 2 else path
 
 
-# ══════════════════════════════════════════════════════════════════════════════
-
-class WhiteBoxTracer:
+class WhiteboxCoverage:
     def __init__(self, filter_keyword: str):
         if not filter_keyword:
             raise ValueError("filter_keyword must be a non-empty string.")
@@ -93,17 +79,20 @@ class WhiteBoxTracer:
 
         self._prev_file: str | None = None
         self._prev_line: int | None = None
-        
-        # For tracking per-seed coverage
+
         self._run_lines_hit: dict[str, set[int]] = defaultdict(set)
         self._run_branches_hit: dict[str, set[tuple[int, int]]] = defaultdict(set)
 
+        # === Added for full compatibility with blackbox code ===
+        self.seen_fingerprints = {}
+        self.total_executions = 0
+        self.seed_branch_counts = {}   # seed_bytes -> new branches triggered by this seed
+        self.seed_line_counts   = {}   # seed_bytes -> new lines triggered by this seed
+    
     def _get_branch_points(self, filename: str) -> set[int]:
         if filename not in self._branch_points:
             self._branch_points[filename] = _branch_point_lines(filename)
         return self._branch_points[filename]
-
-    # ── tracing ───────────────────────────────────────────────────────────────
 
     def _trace_calls(self, frame, event, arg):
         if event == "call":
@@ -141,6 +130,25 @@ class WhiteBoxTracer:
         self._run_branches_hit.clear()
         sys.settrace(self._trace_calls)
 
+    def update(self, result, input_bytes=None):
+        self.total_executions += 1
+
+        # Count what was new in this specific run
+        new_lines = sum(len(v) for v in self._run_lines_hit.values())
+        new_branches = sum(len(v) for v in self._run_branches_hit.values())
+
+        # Store per-seed (this is what chooseNext and assignEnergy expect)
+        seed_key = input_bytes if isinstance(input_bytes, bytes) else (input_bytes or b"").encode()
+        self.seed_line_counts[seed_key] = new_lines
+        self.seed_branch_counts[seed_key] = new_branches
+
+        # Simple fingerprint for seen_fingerprints compatibility
+        fp = hash(str(result))
+        if fp not in self.seen_fingerprints:
+            self.seen_fingerprints[fp] = 1
+        else:
+            self.seen_fingerprints[fp] += 1
+
     def stop(self):
         sys.settrace(None)
 
@@ -150,10 +158,12 @@ class WhiteBoxTracer:
         self._branch_points.clear()
         self._run_lines_hit.clear()
         self._run_branches_hit.clear()
+        self.seen_fingerprints.clear()
+        self.seed_branch_counts.clear()
+        self.seed_line_counts.clear()
+        self.total_executions = 0
         self._prev_file = None
         self._prev_line = None
-
-    # ── persistence ───────────────────────────────────────────────────────────
 
     def save(self, path: str):
         store = self._read_store(path)
@@ -184,92 +194,56 @@ class WhiteBoxTracer:
                 return json.load(fh)
         return {"lines": {}, "branches": {}}
 
-    # ── coverage statistics for current run ───────────────────────────────────
-
     def get_current_run_stats(self) -> dict:
-        """Get coverage stats for the most recent run only"""
-        total_hit_lines = 0
-        total_src_lines = 0
-        total_hit_branches = 0
-        total_src_branches = 0
-        
-        for fname in self._run_lines_hit.keys():
-            total_hit_lines += len(self._run_lines_hit[fname])
-            total_src_lines += _count_executable_lines(fname) or 0
-            total_hit_branches += len(self._run_branches_hit.get(fname, set()))
-            total_src_branches += _count_static_branch_edges(fname) or 0
-        
-        return {
-            'lines_hit': total_hit_lines,
-            'lines_total': total_src_lines,
-            'branches_hit': total_hit_branches,
-            'branches_total': total_src_branches
-        }
-    
+        hit_l = sum(len(v) for v in self._run_lines_hit.values())
+        total_l = sum(_count_executable_lines(f) for f in self._run_lines_hit)
+        hit_b = sum(len(v) for v in self._run_branches_hit.values())
+        total_b = sum(_count_static_branch_edges(f) for f in self._run_lines_hit)
+        return {"lines_hit": hit_l, "lines_total": total_l,
+                "branches_hit": hit_b, "branches_total": total_b}
+
     def get_cumulative_stats(self) -> dict:
-        """Get cumulative coverage stats across all runs"""
-        total_hit_lines = 0
-        total_src_lines = 0
-        total_hit_branches = 0
-        total_src_branches = 0
-        
-        for fname in self.lines_hit.keys():
-            total_hit_lines += len(self.lines_hit[fname])
-            total_src_lines += _count_executable_lines(fname) or 0
-            total_hit_branches += len(self.branches_hit.get(fname, set()))
-            total_src_branches += _count_static_branch_edges(fname) or 0
-        
-        return {
-            'lines_hit': total_hit_lines,
-            'lines_total': total_src_lines,
-            'branches_hit': total_hit_branches,
-            'branches_total': total_src_branches
-        }
-    
+        hit_l = sum(len(v) for v in self.lines_hit.values())
+        total_l = sum(_count_executable_lines(f) for f in self.lines_hit)
+        hit_b = sum(len(v) for v in self.branches_hit.values())
+        total_b = sum(_count_static_branch_edges(f) for f in self.lines_hit)
+        return {"lines_hit": hit_l, "lines_total": total_l,
+                "branches_hit": hit_b, "branches_total": total_b}
+
     def log_seed_coverage(self, seed: str, log_file: str, index: int) -> None:
-        """
-        Log coverage for a seed to a file in the specified format.
-        Each entry is a dict containing seed, line coverage, branch coverage
-        with the key being an increasing int index.
-        """
         stats = self.get_cumulative_stats()
-        
+
         entry = {
             "index": index,
             "seed": seed,
             "timestamp": datetime.now().isoformat(),
             "line_coverage": {
-                "hit": stats['lines_hit'],
-                "total": stats['lines_total'],
-                "percentage": (stats['lines_hit'] / stats['lines_total'] * 100) if stats['lines_total'] else 0
+                "hit": stats["lines_hit"],
+                "total": stats["lines_total"],
+                "percentage": (stats["lines_hit"] / stats["lines_total"] * 100)
+                              if stats["lines_total"] else 0,
             },
             "branch_coverage": {
-                "hit": stats['branches_hit'],
-                "total": stats['branches_total'],
-                "percentage": (stats['branches_hit'] / stats['branches_total'] * 100) if stats['branches_total'] else 0
-            }
+                "hit": stats["branches_hit"],
+                "total": stats["branches_total"],
+                "percentage": (stats["branches_hit"] / stats["branches_total"] * 100)
+                              if stats["branches_total"] else 0,
+            },
         }
-        
-        # Read existing log or create new
-        existing_entries = []
+
+        existing = []
         if os.path.exists(log_file):
             try:
-                with open(log_file, 'r', encoding='utf-8') as f:
-                    existing_entries = json.load(f)
+                with open(log_file, "r", encoding="utf-8") as f:
+                    existing = json.load(f)
             except (json.JSONDecodeError, ValueError):
-                existing_entries = []
-        
-        # Append new entry
-        existing_entries.append(entry)
-        
-        # Write back to file
-        with open(log_file, 'w', encoding='utf-8') as f:
-            json.dump(existing_entries, f, indent=2)
+                existing = []
 
-    # ── reporting ─────────────────────────────────────────────────────────────
+        existing.append(entry)
+        with open(log_file, "w", encoding="utf-8") as f:
+            json.dump(existing, f, indent=2)
 
-    def report(self, verbose: bool = False):
-        """Print cumulative coverage report only."""
+    def report(self):
         sep = "=" * 60
         print(f"\n{sep}")
         print("WHITE-BOX COVERAGE REPORT  (sys.settrace)")
@@ -292,8 +266,8 @@ class WhiteBoxTracer:
             src_l = _count_executable_lines(fname)
             src_b = _count_static_branch_edges(fname)
 
-            l_str = f"{hit_l}/{src_l} ({min(hit_l / src_l * 100, 100):.0f}%)" if src_l else f"{hit_l}/?"
-            b_str = f"{hit_b}/{src_b} ({min(hit_b / src_b * 100, 100):.0f}%)" if src_b else f"{hit_b}/?"
+            l_str = f"{hit_l}/{src_l} ({min(hit_l/src_l*100,100):.0f}%)" if src_l else f"{hit_l}/?"
+            b_str = f"{hit_b}/{src_b} ({min(hit_b/src_b*100,100):.0f}%)" if src_b else f"{hit_b}/?"
 
             print(f"  {_short_path(fname):<35} {l_str:>18}  {b_str:>18}")
 
@@ -303,38 +277,30 @@ class WhiteBoxTracer:
             total_src_b += src_b or 0
 
         print(f"\n  {'-'*72}")
-        tl = f"{total_hit_l}/{total_src_l} ({min(total_hit_l / total_src_l * 100, 100):.1f}%)" if total_src_l else str(total_hit_l)
-        tb = f"{total_hit_b}/{total_src_b} ({min(total_hit_b / total_src_b * 100, 100):.1f}%)" if total_src_b else str(total_hit_b)
-
+        tl = f"{total_hit_l}/{total_src_l} ({min(total_hit_l/total_src_l*100,100):.1f}%)" if total_src_l else str(total_hit_l)
+        tb = f"{total_hit_b}/{total_src_b} ({min(total_hit_b/total_src_b*100,100):.1f}%)" if total_src_b else str(total_hit_b)
         print(f"  {'TOTAL':<35} {tl:>18}  {tb:>18}")
         print(sep)
-
-    # ── feedback (optional) ───────────────────────────────────────────────────
+        
+    def get_new_coverage_delta(self) -> dict:
+        new_lines = sum(len(v) for v in self._run_lines_hit.values())
+        new_branches = sum(len(v) for v in self._run_branches_hit.values())
+        return {
+            "new_lines": new_lines,
+            "new_branches": new_branches,
+        }
 
     def coverage_feedback(self) -> str:
-        """Show which branch edges are missing."""
-        
-        # Collect all hit branches
-        hit_branches = set()
-        for fname, branches in self.branches_hit.items():
-            for from_line, to_line in branches:
-                hit_branches.add((from_line, to_line))
-        
-        # If you have a static list of ALL possible branches, compare
-        # For now, show what's missing by looking at single-sided branches
         singles = self.single_sided_branches()
-        
         if not singles:
             return "All branches at covered points have both sides executed."
-        
+
         lines = ["Branch points with only ONE side executed:"]
         for fname, branches in singles.items():
             lines.append(f"\n  {_short_path(fname)}")
             for from_line, taken_to in branches:
-                # The missing side is the opposite of taken_to
                 lines.append(f"    line {from_line}: only executed path to line {taken_to}")
                 lines.append(f"      -> the OTHER path (to a different line) is NEVER taken")
-        
         return "\n".join(lines)
 
     def single_sided_branches(self) -> dict[str, list[tuple[int, int]]]:
@@ -343,7 +309,7 @@ class WhiteBoxTracer:
             by_from: dict[int, set[int]] = defaultdict(set)
             for from_l, to_l in branches:
                 by_from[from_l].add(to_l)
-            singles = [(from_l, next(iter(targets))) 
+            singles = [(from_l, next(iter(targets)))
                        for from_l, targets in by_from.items() if len(targets) == 1]
             if singles:
                 result[fname] = singles
