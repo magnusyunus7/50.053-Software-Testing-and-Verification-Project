@@ -78,6 +78,41 @@ class BlackboxCoverage:
         stderr_norm = self._normalize_output(result.get("stderr", b"") or b"")
         return hash((exit_code, timeout, stdout_norm, stderr_norm))
 
+    @staticmethod
+    def _format_seed_preview(seed, max_len=80):
+        if seed is None:
+            return "(none)"
+        preview = seed if isinstance(seed, bytes) else str(seed).encode(errors="replace")
+        return f"{preview[:max_len]}{'...' if len(preview) > max_len else ''}"
+
+    def _print_live_test_snapshot(self, input_bytes, is_new_behavior):
+        stats = self.get_stats()
+        width = 60
+        latest = self.behavior_log[-1] if self.behavior_log else None
+
+        print("\n" + "=" * width)
+        print("        BLACKBOX COVERAGE (LIVE TEST)")
+        print("=" * width)
+        print(f"  Test #             : {stats['total_executions']}")
+        print(f"  Seed               : {self._format_seed_preview(input_bytes)}")
+        print(f"  New Behavior       : {'yes' if is_new_behavior else 'no'}")
+        print(f"  Unique Behaviors   : {stats['unique_behaviors']}")
+        print(f"  Elapsed Time       : {_fmt_time(stats['elapsed_seconds'])}")
+        print(f"  Throughput         : {stats['executions_per_second']} exec/s")
+
+        if latest:
+            print("\n  Latest Behavior:")
+            print(
+                f"    [{latest['fingerprint_id']:3d}] "
+                f"hits={latest['hit_count']:<5d} "
+                f"{latest['timestamp']}  "
+                f"{latest['description']}"
+            )
+        else:
+            print("\n  Latest Behavior:")
+            print("    (none yet)")
+        print("=" * width)
+
     def update(self, result, input_bytes=None):
         self.total_executions += 1
         fp = self.compute_fingerprint(result)
@@ -106,6 +141,7 @@ class BlackboxCoverage:
             }
             self._fp_to_log_idx[fp] = len(self.behavior_log)
             self.behavior_log.append(entry)
+            self._print_live_test_snapshot(input_bytes, is_new_behavior=True)
             return True
 
         else:
@@ -113,6 +149,7 @@ class BlackboxCoverage:
             self.seen_fingerprints[fp] += 1
             idx = self._fp_to_log_idx[fp]
             self.behavior_log[idx]["hit_count"] = self.seen_fingerprints[fp]
+            self._print_live_test_snapshot(input_bytes, is_new_behavior=False)
             return False
 
     def get_stats(self):
