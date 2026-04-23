@@ -52,18 +52,19 @@ def plot_rq1(per_seed):
     
     for i, setup in enumerate(setups):
         setup_df = per_seed[per_seed['setup'] == setup]
-        curves = [np.interp(t_bins, r['elapsed_seconds'], r['unique_behaviors'], left=0) 
+        curves = [np.interp(t_bins, r['elapsed_seconds'], r['captured_failures'], left=0) 
                   for _, r in setup_df.groupby('run_id')]
         if curves:
             plt.plot(t_bins, np.mean(curves, axis=0), label=setup, 
                      color=colors[i], linestyle=styles[i % len(styles)], linewidth=2.5)
             
-    plt.title("RQ1: Effectiveness (Averaged Unique Behaviors over Time)", fontsize=16, fontweight='bold', pad=20)
-    plt.xlabel("Time (seconds)", fontsize=12); plt.ylabel("Averaged Unique Behaviors", fontsize=12)
+    plt.title("RQ1: Effectiveness (Averaged Unique Crashes over Time)", fontsize=16, fontweight='bold', pad=20)
+    plt.xlabel("Time (seconds)", fontsize=12); plt.ylabel("Averaged Unique Crashes", fontsize=12)
     plt.legend(title="Fuzzer Configurations", loc='upper left', bbox_to_anchor=(1.02, 1), fontsize=10)
     plt.grid(True, alpha=0.3)
     plt.tight_layout()
     plt.savefig(os.path.join(PLOTS_DIR, "RQ1_Effectiveness.png"), dpi=200, bbox_inches='tight')
+    plt.close()
 
 def plot_rq2(run_summary):
     """RQ2: Efficiency Components Table"""
@@ -81,6 +82,8 @@ def plot_rq2(run_summary):
     table.auto_set_font_size(False); table.set_fontsize(11); table.scale(1.1, 2.2)
     plt.title("RQ2: Efficiency Components (Averages)", fontsize=14, fontweight='bold', pad=30)
     plt.savefig(os.path.join(PLOTS_DIR, "RQ2_Efficiency.png"), dpi=200, bbox_inches='tight')
+    plt.close(fig)
+    plt.close()
 
 def plot_rq3(run_summary):
     """RQ3: Comparison - Bar chart per target (Slide 15 Style)"""
@@ -92,6 +95,7 @@ def plot_rq3(run_summary):
     plt.grid(True, axis='y', alpha=0.3)
     plt.tight_layout()
     plt.savefig(os.path.join(PLOTS_DIR, "RQ3_Comparison.png"), dpi=200, bbox_inches='tight')
+    plt.close()
 
 def plot_rq4(run_summary):
     """RQ4: Stability - Campaign-wise (Slide 20 Style)"""
@@ -99,7 +103,12 @@ def plot_rq4(run_summary):
     for target in targets:
         target_df = run_summary[run_summary['target_short'] == target]
         for setup in target_df['setup'].unique():
-            sdf = target_df[target_df['setup'] == setup].sort_values('start_time')
+            sdf = target_df[target_df['setup'] == setup]
+            if 'start_time' in sdf.columns:
+                sdf = sdf.sort_values('start_time')
+            else:
+                sdf = sdf.reset_index(drop=True)
+            print(f"  target={target}, setup={setup}, rows={len(sdf)}")
             if len(sdf) < 2: continue
             sessions = [f"Session #{i+1}" for i in range(len(sdf))]
             x = np.arange(len(sessions))
@@ -112,6 +121,8 @@ def plot_rq4(run_summary):
             ax1.set_xticks(x); ax1.set_xticklabels(sessions)
             plt.title(f"RQ4: Stability - {setup} (Target: {target})", fontweight='bold')
             plt.savefig(os.path.join(PLOTS_DIR, f"RQ4_Stability_{target}_{setup.replace('/','_')}.png"), dpi=200)
+            plt.close(fig)
+    plt.close()
 
 def main():
     per_seed, run_summary = _load_data()

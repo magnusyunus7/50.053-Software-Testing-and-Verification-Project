@@ -1,8 +1,11 @@
+import csv
+from datetime import datetime
 import os
 import sys
 import time
 import json
 from pathlib import Path
+import traceback
 from .config import FuzzerConfig
 from ..executors.default_executor import DefaultExecutor
 from ..utils.is_interesting import isInteresting, make_coverage_oracle
@@ -26,7 +29,7 @@ SCRIPT_INTERPRETERS = {
 }
 
 class Fuzzer:
-    def __init__(self, targetProgram, is_script=False, flags=None, timeout=2.0, config=None, g4file=None, initialSeeds=None, failureOracle=isFailure, interestingOracle=isInteresting, coverageTracker=None, mutator_type="antlr"):
+    def __init__(self, targetProgram, is_script=False, flags=None, timeout=2.0, config=None, g4file=None, initialSeeds=None, failureOracle=isFailure, interestingOracle=isInteresting, coverageTracker=None, mutator_type="antlr", bugfile="bug_inputs.csv"):
         self.config = config if config else FuzzerConfig()
         self.g4file = g4file if g4file else "general_fuzzers/g4_files/default.g4"
         self.executor = DefaultExecutor(targetProgram, is_script=is_script, flags=flags or [], timeout=timeout)
@@ -66,6 +69,7 @@ class Fuzzer:
         self.queue = initialSeeds if initialSeeds else generate_from_grammar(self.g4file, num_samples=50) #Hardcoded value
         self.visited = set()
         self.captured_failures = set()
+        self.unique_failures = []
 
     def _update_whitebox_from_log(self, item):
         try:
@@ -124,8 +128,79 @@ class Fuzzer:
         fp = hash(current["branch_coverage"]["hit"])
         self.coverageTracker.seen_fingerprints[fp] = \
             self.coverageTracker.seen_fingerprints.get(fp, 0) + 1
+    
+    def extract_excmessage_line(stderr, exc_type):
+        possible_failures = ["ValidityBug", "InvalidityBug", "InvalidCidrFormatError", "PerformanceBug", "FunctionalBug", "BoundaryBug", "ReliabilityBug", "JSONDecodeError", "CidrizeError"]
+        stdout_lines = stderr.split("\n")
+        for line in stdout_lines:
+            if exc_type in line:
+                return line
 
-    def run(self, item):
+    def _record_failure(self, item, result, output_path="bug_inputs.csv"):
+        print("[RecordFailure called]")
+        bug_dict = {"validity":["ValidityBug"],
+                    "invalidity":["InvalidityBug", "InvalidCidrFormatError"],
+                    "performace":["PerformanceBug"],
+                    "functional":["FunctionalBug"],
+                    "boundary":["BoundaryBug"],
+                    "reliability":["ReliabilityBug"],
+                    "bonus":["JSONDecodeError", "CidrizeError"]}
+        
+        found = False
+        for key in bug_dict.keys():
+            for e in bug_dict[key]:
+                if e in result.get("stdout", "") or e in result.get("stderr", ""):
+                    print(f"[TEST] Failure recorded: {e}")
+                    found = True
+                    bug_type = key
+                    exc_type = e
+                    exc_message = result["stderr"]
+                    stdout_lines = result["stderr"].split("\n")
+                    for line in stdout_lines:
+                        if exc_type in line:
+                            try:
+                                exc_message = line.split(":")[1]
+                            except:
+                                exc_message = line
+                            break
+            if found == True:
+                break
+        if found == False:
+            bug_type = ""
+            exc_type = ""
+            try:
+                exc_message = result["stderr"].split("\n")[-2]
+            except:
+                exc_message = result["stderr"]
+
+        if isinstance(item, bytes):
+            try:
+                input_str = item.decode("utf-8")
+            except UnicodeDecodeError:
+                input_str = item.decode("latin-1")
+        else:
+            input_str = str(item)
+        if (input_str, exc_type, exc_message) not in self.unique_failures:
+            self.unique_failures.append((input_str, exc_type, exc_message))
+
+            file_exists = Path(output_path).exists()
+            with open(output_path, "a", newline="", encoding="utf-8") as f:
+                writer = csv.DictWriter(f, fieldnames=[
+                    "bug_type", "exc_type", "exc_message",
+                    "input", "timestamp",
+                ])
+                if not file_exists:
+                    writer.writeheader()
+                writer.writerow({
+                    "bug_type":    bug_type,
+                    "exc_type":    exc_type,
+                    "exc_message": exc_message,
+                    "input":       input_str,
+                    "timestamp":   datetime.utcnow().isoformat(timespec="seconds"),
+                })
+        return exc_type + ":" +exc_message
+
+    def run(self, item, bugfile="bug_inputs.csv"):
         if len(item) > self.config.max_input_size:
             print(f"Skipping item of size {len(item)} as it exceeds max input size of {self.config.max_input_size}.")
             return False
@@ -154,6 +229,7 @@ class Fuzzer:
         if self.failureOracle(result):
             print(f"Found failure with input: {item}")
             self.captured_failures.add(item)
+            self._record_failure(item, result, output_path=bugfile)
 
         energy = assignEnergy(item, self.coverageTracker)
         print(f"\n[ENERGY] Energy for seed: {item} : {energy}.")
@@ -175,8 +251,8 @@ class Fuzzer:
 
             if self.failureOracle(mutated_result):
                 print(f"Found failure with mutated input: {mutated_item}")
-                self.captured_failures.add(mutated_item)
-
+                fail_fingerprint = self._record_failure(mutated_item, mutated_result, output_path=bugfile)
+                self.captured_failures.add(fail_fingerprint)
             if self.interestingOracle(mutated_result, mutated_item):
                 if len(self.queue) < self.config.max_queue_size:
                     print(f"Found interesting input: {mutated_item}")
@@ -189,7 +265,7 @@ class Fuzzer:
         self.last_generated_count = max(1, energy)
         return False
 
-def fuzzer_main(targetProgram, is_script=False, flags=None, timeout=2.0, g4file=None, initialSeeds=None, mutator_type="antlr"):
+def fuzzer_main(targetProgram, is_script=False, flags=None, timeout=2.0, g4file=None, initialSeeds=None, mutator_type="antlr", bugfile="bug_inputs.csv"):
     FuzzerInstance = Fuzzer(targetProgram, is_script=is_script, flags=flags, timeout=timeout, g4file=g4file, initialSeeds=initialSeeds, mutator_type=mutator_type)
     iterations = 0
     max_iter = FuzzerInstance.config.max_iterations
@@ -241,7 +317,7 @@ def fuzzer_main(targetProgram, is_script=False, flags=None, timeout=2.0, g4file=
             energy_preview = assignEnergy(item, FuzzerInstance.coverageTracker)
             print(f"[ITER {iterations+1}] branch_delta={b_delta} | line_delta={l_delta} | energy={energy_preview}")
         failures_before = len(FuzzerInstance.captured_failures)
-        FuzzerInstance.run(item)
+        FuzzerInstance.run(item, bugfile=bugfile)
         failures_after = len(FuzzerInstance.captured_failures)
         tracker = FuzzerInstance.coverageTracker
         unique_behaviors = len(getattr(tracker, "seen_fingerprints", {})) if tracker is not None else 0
@@ -344,6 +420,10 @@ if __name__ == "__main__":
     # Mutator type
     mutator_type = input("Mutator type (radamsa/antlr/smart, default=antlr): ").strip() or "antlr"
 
+    bugfile = input("Enter filepath to save bugs (Default: bug_inputs.csv): ")
+    if not bugfile:
+        bugfile = "bug_inputs.csv"
+
     print("\nStarting fuzzer with the following settings:")
     print(f"  Target          : {targetProgram}")
     print(f"  Type            : {'Script' if is_script else 'Binary'}")
@@ -352,6 +432,7 @@ if __name__ == "__main__":
     print(f"  G4 File         : {g4file}")
     print(f"  Initial Seeds   : {initialSeeds}")
     print(f"  Mutator Type    : {mutator_type}")
+    print(f"  Output File    : {bugfile}")
     print("-" * 60)
 
     # Launch the fuzzer
@@ -362,23 +443,28 @@ if __name__ == "__main__":
         timeout=timeout,
         g4file=g4file,
         initialSeeds=initialSeeds,
-        mutator_type=mutator_type
+        mutator_type=mutator_type,
+        bugfile=bugfile
     )
 
 # IPv4-IPv6-parser/IPv4-IPv6-parser-main/bin/linux-ipv4-parser
 # --ipstr
 # 15
 # general_fuzzers/g4_files/IPv4.g4
+# 0.0.0.0 00.01.002.000 1.2.3.4 09.10.99.100 127.0.0.1 192.168.001.001 249.250.251.252 255.255.255.255
 
 # IPv4-IPv6-parser/IPv4-IPv6-parser-main/bin/linux-ipv6-parser
 # --ipstr
 # 15
 # general_fuzzers/g4_files/IPv6.g4
+# 2001:0db8:0000:0000:0000:ff00:0042:8329 2001:db8:0:0:0:0:192.0.2.33 2001:db8:: 2001:db8::1 2001:db8::192.0.2.33 2001:db8::1:2 2001:db8::1:192.0.2.33 2001:db8::1:2:3 2001:db8::1:2:192.0.2.33 2001:db8::1:2:3:4 2001:db8::1:2:3:192.0.2.33 2001:db8::1:2:3:4:5 2001::1:2:3:4:5:6 ::192.0.2.33
+
 
 # cidrize-runner/cidrize-runner-main/bin/linux-cidrize-runner
-# --func cidrize --ipstr
+# --func cidrize --raise-errors --ipstr
 # 15
 # general_fuzzers/g4_files/cidrize.g4
+# 192.0.2.18 192.0.20.64/26 192.0.2.80-192.0.2.85 192.0.2.170-175 192.0.2.8[0-5] 192.0.2.[5678]
 
 #To start  running in CLI : PYTHONPATH=$PYTHONPATH:json-decoder/json-decoder-main python -m general_fuzzers.core.fuzzer
 

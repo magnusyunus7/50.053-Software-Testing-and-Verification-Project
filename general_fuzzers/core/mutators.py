@@ -523,7 +523,7 @@ class AntlrMutator:
         same_type = [n for n in rule_nodes if type(n) == type(node) and n is not node]
         if not same_type:
             print("[ANTLRMutator] Replace operation abandoned")
-            return
+            return -1
         replacement = self._clone_tree(random.choice(same_type))
         self._swap_in_parent(node, replacement)
 
@@ -538,7 +538,7 @@ class AntlrMutator:
         ]
         if not candidates:
             print("[ANTLRMutator] Delete operation abandoned")
-            return
+            return -1
         node   = random.choice(candidates)
         parent = node.parentCtx
         parent.children = [c for c in parent.children if c is not node]
@@ -553,7 +553,7 @@ class AntlrMutator:
         ]
         if not candidates:
             print("[ANTLRMutator] Duplicate operation abandoned")
-            return
+            return -1
         node   = random.choice(candidates)
         parent = node.parentCtx
         clone  = self._clone_tree(node)
@@ -572,7 +572,7 @@ class AntlrMutator:
         ]
         if not candidates:
             print("[ANTLRMutator] Hoist operation abandoned")
-            return
+            return -1
         node = random.choice(candidates)
         same_type_children = [
             c for c in node.children
@@ -593,8 +593,8 @@ class AntlrMutator:
             if type(parent) == type(grandparent):
                 candidates.append(n)
         if not candidates:
-            print("[ANTLRMutator] Hoist operation abandoned")
-            return
+            print("[ANTLRMutator] Splice operation abandoned")
+            return -1
         node    = random.choice(candidates)
         parent  = node.parentCtx
         wrapper = self._clone_tree(parent)
@@ -663,10 +663,17 @@ class AntlrMutator:
 
     def mutate(self, text):
         try:
+            possible_operations = ['replace', 'delete', 'duplicate', 'hoist', 'splice']
             tree  = self.parse(text)
             nodes = self._collect_nodes(tree)
-            op    = random.choice(['replace', 'delete', 'duplicate', 'hoist', 'splice'])
-            self._apply(op, tree, nodes)
+            op    = random.choice(possible_operations)
+            code = self._apply(op, tree, nodes)
+            while code == -1 and len(possible_operations) > 0:
+                print("[ANTLRMutator] Remaining ops: {}".format(possible_operations))
+                op    = random.choice(possible_operations)
+                code = self._apply(op, tree, nodes)
+                if code == -1:
+                    possible_operations.remove(op)
             result = self.unparse(tree)
             if isinstance(result, str):
                 return result.encode("utf-8", errors="replace")
