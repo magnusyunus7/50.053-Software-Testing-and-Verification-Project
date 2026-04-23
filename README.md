@@ -4,6 +4,15 @@
 
 This project implements a coverage-guided fuzzer designed to automatically discover bugs in real-world software. The fuzzer generates test inputs, executes target programs, observes their behavior, and uses coverage feedback to steer future input generation toward unexplored program states. It supports both white-box (source code available) and black-box (binary-only) testing scenarios, and is designed to be reusable across all three fuzzing targets in this course.
 
+The goal of this fuzzer is to identify the following categories of bugs across all targets:
+
+- **Invalidity Bugs:** Inputs that are syntactically incorrect according to the target's specification
+- **Validity Bugs:** Inputs that are syntactically correct but semantically wrong
+- **Performance Bugs:** Inputs that cause unexpectedly slow execution
+- **Functional Bugs:** Inputs that cause the program to produce a semantically incorrect result
+- **Boundary Bugs:** Inputs at the edge of a valid range that trigger incorrect behavior
+- **Reliability Bugs:** Inputs that cause the program to crash or terminate abnormally
+
 ---
 
 ## Table of Contents
@@ -16,10 +25,10 @@ This project implements a coverage-guided fuzzer designed to automatically disco
    - [utils/](#utils)
    - [g4\_files/](#g4_files)
 4. [Fuzzing Targets](#fuzzing-targets)
-5. [How to Run](#how-to-run)
-6. [Experiment Logging and Research Questions](#experiment-logging-and-research-questions)
-7. [Visualizing Results](#visualizing-results)
-8. [Setup and Requirements](#setup-and-requirements)
+5. [Setup and Requirements](#setup-and-requirements)
+6. [How to Run](#how-to-run)
+7. [Experiment Logging and Research Questions](#experiment-logging-and-research-questions)
+8. [Visualizing Results](#visualizing-results)
 9. [Contributors](#contributors)
 
 ---
@@ -300,6 +309,32 @@ The IPv4 and IPv6 parser binaries are located at `IPv4-IPv6-parser/IPv4-IPv6-par
 
 ---
 
+## Setup and Requirements
+
+The main dependencies are listed in `requirements.txt`. Key libraries used by the fuzzer are:
+
+| Library | Purpose |
+|---|---|
+| `antlr4-python3-runtime` | Parsing inputs into concrete syntax trees for AntlrMutator |
+| `grammarinator` | Generating initial seed populations from `.g4` grammar files |
+| `pyradamsa` | Radamsa mutation baseline via Python bindings |
+| `pandas` and `numpy` | Loading and processing CSV log files in plot_rq_results.py |
+| `matplotlib` | Generating the RQ result plots |
+
+Install everything with:
+
+```bash
+pip install -r requirements.txt
+```
+
+The ANTLR4 command-line tool must also be installed separately and available on your `PATH` for `AntlrMutator` to compile grammars at runtime. On most systems:
+
+```bash
+pip install antlr4-tools
+```
+
+---
+
 ## How to Run
 
 ### Prerequisites
@@ -487,49 +522,6 @@ The four generated plots are:
 - **RQ2\_Efficiency.png:** A table image showing the mean time to first failure, mean generation time, and mean execution time per configuration.
 - **RQ3\_Comparison.png:** A grouped bar chart showing mean captured failures per target for each configuration.
 - **RQ4\_Stability\_\*.png:** One dual-axis bar chart per target per configuration, showing unique crashes (left axis) and interesting tests (right axis) across successive runs to assess reproducibility.
-
----
-
-## Setup and Requirements
-
-The main dependencies are listed in `requirements.txt`. Key libraries used by the fuzzer are:
-
-| Library | Purpose |
-|---|---|
-| `antlr4-python3-runtime` | Parsing inputs into concrete syntax trees for AntlrMutator |
-| `grammarinator` | Generating initial seed populations from `.g4` grammar files |
-| `pyradamsa` | Radamsa mutation baseline via Python bindings |
-| `pandas` and `numpy` | Loading and processing CSV log files in plot_rq_results.py |
-| `matplotlib` | Generating the RQ result plots |
-
-Install everything with:
-
-```bash
-pip install -r requirements.txt
-```
-
-The ANTLR4 command-line tool must also be installed separately and available on your `PATH` for `AntlrMutator` to compile grammars at runtime. On most systems:
-
-```bash
-pip install antlr4-tools
-```
-
----
-
-## Bug Types
-
-The fuzzer looks for the following bug types, which are reported as tagged strings in the target programs' output:
-
-| Bug Type | Meaning |
-|---|---|
-| `InvalidityBug` | Input is syntactically invalid according to the specification |
-| `ValidityBug` | Input is syntactically valid but semantically incorrect |
-| `PerformanceBug` | Input causes an unexpectedly slow execution |
-| `FunctionalBug` | The program produces a semantically wrong result |
-| `BoundaryBug` | Input at the edge of a valid range causes incorrect behavior |
-| `ReliabilityBug` | The program crashes or terminates abnormally |
-| `JSONDecodeError` | The buggy JSON decoder raises an exception the reference implementation does not |
-| `CidrizeError` | The Cidrize target reports an internal parsing error |
 
 ---
 
