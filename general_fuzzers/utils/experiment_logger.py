@@ -27,6 +27,8 @@ class ExperimentLogger:
             "elapsed_seconds", "seed_preview", "queue_size", "captured_failures",
             "new_failures", "unique_behaviors", "total_executions",
             "branch_delta", "line_delta", "energy",
+            "generation_seconds", "execution_seconds",
+            "avg_generation_seconds", "avg_execution_seconds",
         ]
         self.summary_fields = [
             "run_id", "start_time", "end_time", "target", "is_script", "mutator",
@@ -34,6 +36,7 @@ class ExperimentLogger:
             "timeout_seconds", "total_iterations", "elapsed_seconds", "captured_failures",
             "unique_behaviors", "total_executions", "time_to_first_failure_seconds",
             "stop_reason", "throughput_exec_per_sec",
+            "avg_generation_seconds", "avg_execution_seconds",
         ]
 
     def begin_run(self, target, is_script, mutator, g4file, flags, config, timeout):
@@ -67,10 +70,16 @@ class ExperimentLogger:
         branch_delta,
         line_delta,
         energy,
+        generation_seconds=0.0,
+        execution_seconds=0.0,
+        generated_count=1,
     ):
         new_failures = max(0, failures_after - failures_before)
         if ctx["time_to_first_failure_seconds"] is None and failures_after > 0:
             ctx["time_to_first_failure_seconds"] = round(elapsed_seconds, 3)
+
+        avg_generation_seconds = generation_seconds / max(generated_count, 1)
+        avg_execution_seconds = execution_seconds / max(generated_count + 1, 1)
 
         self._append_csv_row(
             self.per_seed_path,
@@ -91,6 +100,10 @@ class ExperimentLogger:
                 "branch_delta": branch_delta,
                 "line_delta": line_delta,
                 "energy": energy,
+                "generation_seconds": round(generation_seconds, 6),
+                "execution_seconds": round(execution_seconds, 6),
+                "avg_generation_seconds": round(avg_generation_seconds, 6),
+                "avg_execution_seconds": round(avg_execution_seconds, 6),
             },
         )
 
@@ -113,6 +126,8 @@ class ExperimentLogger:
         unique_behaviors,
         total_executions,
         stop_reason,
+        avg_generation_seconds=0.0,
+        avg_execution_seconds=0.0,
     ):
         throughput = round(total_executions / max(elapsed_seconds, 0.001), 3)
         self._append_csv_row(
@@ -139,6 +154,8 @@ class ExperimentLogger:
                 "time_to_first_failure_seconds": ctx["time_to_first_failure_seconds"],
                 "stop_reason": stop_reason,
                 "throughput_exec_per_sec": throughput,
+                "avg_generation_seconds": round(avg_generation_seconds, 6),
+                "avg_execution_seconds": round(avg_execution_seconds, 6),
             },
         )
 

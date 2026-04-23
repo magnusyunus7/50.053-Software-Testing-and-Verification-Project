@@ -77,8 +77,12 @@ class Fuzzer:
         if not log:
             return
 
-        # Decode item to string to match what the subprocess logged
-        seed_str = item.decode() if isinstance(item, bytes) else item
+        # Normalize exactly like DefaultExecutor.run() for script args.
+        # Radamsa can emit invalid UTF-8 bytes, so strict decode crashes in whitebox mode.
+        if isinstance(item, bytes):
+            seed_str = item.decode(errors="replace").strip()
+        else:
+            seed_str = str(item).strip()
 
         # Find the most recent entry for this exact seed
         current = None
@@ -132,7 +136,12 @@ class Fuzzer:
 
         is_whitebox = isinstance(self.coverageTracker, WhiteboxCoverage)
 
+        execution_seconds = 0.0
+        generation_seconds = 0.0
+
+        start_exec = time.time()
         result = self.executor.run(item)
+        execution_seconds += time.time() - start_exec
 
         if self.coverageTracker is not None:
             if is_whitebox:
@@ -150,8 +159,13 @@ class Fuzzer:
         print(f"\n[ENERGY] Energy for seed: {item} : {energy}.")
 
         for _ in range(energy):
+            start_gen = time.time()
             mutated_item = self.mutator.mutate(item)
+            generation_seconds += time.time() - start_gen
+
+            start_exec = time.time()
             mutated_result = self.executor.run(mutated_item)
+            execution_seconds += time.time() - start_exec
 
             if self.coverageTracker is not None:
                 if is_whitebox:
@@ -170,6 +184,9 @@ class Fuzzer:
                 else:
                     print(f"[Queue cap reached ({self.config.max_queue_size})] Discarding interesting input.")
 
+        self.last_generation_seconds = generation_seconds
+        self.last_execution_seconds = execution_seconds
+        self.last_generated_count = max(1, energy)
         return False
 
 def fuzzer_main(targetProgram, is_script=False, flags=None, timeout=2.0, g4file=None, initialSeeds=None, mutator_type="antlr"):
@@ -229,6 +246,9 @@ def fuzzer_main(targetProgram, is_script=False, flags=None, timeout=2.0, g4file=
         tracker = FuzzerInstance.coverageTracker
         unique_behaviors = len(getattr(tracker, "seen_fingerprints", {})) if tracker is not None else 0
         total_executions = getattr(tracker, "total_executions", 0) if tracker is not None else 0
+        generation_seconds = getattr(FuzzerInstance, "last_generation_seconds", 0.0)
+        execution_seconds = getattr(FuzzerInstance, "last_execution_seconds", 0.0)
+        generated_count = getattr(FuzzerInstance, "last_generated_count", 1)
 
         logger.log_iteration(
             ctx=run_ctx,
@@ -243,6 +263,9 @@ def fuzzer_main(targetProgram, is_script=False, flags=None, timeout=2.0, g4file=
             branch_delta=b_delta,
             line_delta=l_delta,
             energy=energy_preview,
+            generation_seconds=generation_seconds,
+            execution_seconds=execution_seconds,
+            generated_count=generated_count,
         )
 
         iterations += 1
@@ -265,6 +288,8 @@ def fuzzer_main(targetProgram, is_script=False, flags=None, timeout=2.0, g4file=
         unique_behaviors=unique_behaviors,
         total_executions=total_executions,
         stop_reason=stop_reason,
+        avg_generation_seconds=(getattr(FuzzerInstance, "last_generation_seconds", 0.0) / max(getattr(FuzzerInstance, "last_generated_count", 1), 1)),
+        avg_execution_seconds=(getattr(FuzzerInstance, "last_execution_seconds", 0.0) / max(getattr(FuzzerInstance, "last_generated_count", 1) + 1, 1)),
     )
     logger.print_energy_table(run_ctx)
     print(f"[Fuzzer] Run ID                : {run_ctx['run_id']}")

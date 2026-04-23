@@ -1,139 +1,125 @@
-import pandas as pd
-import matplotlib.pyplot as plt
 import os
+import matplotlib.pyplot as plt
+import pandas as pd
+import numpy as np
 
-# Load the CSV files
-per_seed = pd.read_csv("general_fuzzers/logs/per_seed_trace.csv")
-run_summary = pd.read_csv("general_fuzzers/logs/run_summary.csv")
+# Setup directories
+PER_SEED_PATH = "general_fuzzers/logs/per_seed_trace.csv"
+RUN_SUMMARY_PATH = "general_fuzzers/logs/run_summary.csv"
+PLOTS_DIR = "general_fuzzers/logs/plots"
+os.makedirs(PLOTS_DIR, exist_ok=True)
 
-# Create output directory for plots
-os.makedirs("general_fuzzers/logs/plots", exist_ok=True)
+plt.style.use("seaborn-v0_8-whitegrid")
 
-# ===== RQ1: Effectiveness (Coverage Growth) =====
-fig, axes = plt.subplots(1, 2, figsize=(14, 5))
+def _to_num(df, cols):
+    for col in cols:
+        if col in df.columns:
+            df[col] = pd.to_numeric(df[col], errors="coerce")
+    return df
 
-for run_id in per_seed['run_id'].unique():
-    run_data = per_seed[per_seed['run_id'] == run_id].sort_values('iteration')
-    axes[0].plot(run_data['iteration'], run_data['captured_failures'], 
-                marker='o', label=f"Run {run_id[:8]}", linewidth=2)
-    axes[1].plot(run_data['iteration'], run_data['unique_behaviors'], 
-                marker='s', label=f"Run {run_id[:8]}", linewidth=2)
+def _load_data():
+    per_seed = pd.read_csv(PER_SEED_PATH)
+    run_summary = pd.read_csv(RUN_SUMMARY_PATH)
 
-axes[0].set_xlabel('Iteration')
-axes[0].set_ylabel('Captured Failures')
-axes[0].set_title('RQ1: Effectiveness - Failures Found Over Time')
-axes[0].legend()
-axes[0].grid(True, alpha=0.3)
+    # Clean numeric columns
+    per_seed = _to_num(per_seed, ["iteration", "elapsed_seconds", "unique_behaviors"])
+    run_summary = _to_num(run_summary, [
+        "captured_failures", "unique_behaviors", "time_to_first_failure_seconds",
+        "avg_generation_seconds", "avg_execution_seconds"
+    ])
+    
+    # Setup labeling
+    run_summary["mode"] = run_summary["is_script"].apply(lambda x: "whitebox" if x else "blackbox")
+    run_summary["target_short"] = run_summary["target"].apply(lambda x: os.path.basename(str(x))[:18])
+    run_summary["setup"] = run_summary["mode"] + " / " + run_summary["mutator"].astype(str)
+    
+    # Map metadata to per_seed for line plots
+    meta = run_summary.set_index('run_id')[['setup', 'target_short']].to_dict('index')
+    per_seed['setup'] = per_seed['run_id'].map(lambda x: meta.get(x, {}).get('setup'))
+    
+    return per_seed, run_summary
 
-axes[1].set_xlabel('Iteration')
-axes[1].set_ylabel('Unique Behaviors')
-axes[1].set_title('RQ1: Effectiveness - Unique Behaviors Over Time')
-axes[1].legend()
-axes[1].grid(True, alpha=0.3)
+def plot_rq1(per_seed):
+    """RQ1: Effectiveness (Time vs Coverage) - Clear legend outside plot"""
+    setups = per_seed['setup'].dropna().unique()
+    plt.figure(figsize=(12, 7))
+    max_t = per_seed['elapsed_seconds'].max()
+    t_bins = np.linspace(0, max_t, 100)
+    
+    # Distinct styles
+    colors = plt.cm.tab10(np.linspace(0, 1, len(setups)))
+    styles = ['-', '--', ':', '-.']
+    
+    for i, setup in enumerate(setups):
+        setup_df = per_seed[per_seed['setup'] == setup]
+        curves = [np.interp(t_bins, r['elapsed_seconds'], r['unique_behaviors'], left=0) 
+                  for _, r in setup_df.groupby('run_id')]
+        if curves:
+            plt.plot(t_bins, np.mean(curves, axis=0), label=setup, 
+                     color=colors[i], linestyle=styles[i % len(styles)], linewidth=2.5)
+            
+    plt.title("RQ1: Effectiveness (Averaged Unique Behaviors over Time)", fontsize=16, fontweight='bold', pad=20)
+    plt.xlabel("Time (seconds)", fontsize=12); plt.ylabel("Averaged Unique Behaviors", fontsize=12)
+    plt.legend(title="Fuzzer Configurations", loc='upper left', bbox_to_anchor=(1.02, 1), fontsize=10)
+    plt.grid(True, alpha=0.3)
+    plt.tight_layout()
+    plt.savefig(os.path.join(PLOTS_DIR, "RQ1_Effectiveness.png"), dpi=200, bbox_inches='tight')
 
-plt.tight_layout()
-plt.savefig("general_fuzzers/logs/plots/RQ1_effectiveness.png", dpi=150)
-print("✓ Saved: RQ1_effectiveness.png")
-plt.close()
+def plot_rq2(run_summary):
+    """RQ2: Efficiency Components Table"""
+    efficiency = run_summary.groupby('setup').agg({
+        'time_to_first_failure_seconds': 'mean',
+        'avg_generation_seconds': 'mean',
+        'avg_execution_seconds': 'mean'
+    }).reset_index()
+    efficiency.columns = ['Configuration', 'TTFF (s)', 'Gen Time (s)', 'Exec Time (s)']
+    
+    fig, ax = plt.subplots(figsize=(12, 2 + 0.6 * len(efficiency)))
+    ax.axis('off')
+    table_data = [[row[0], f"{row[1]:.3f}", f"{row[2]:.5f}", f"{row[3]:.5f}"] for row in efficiency.values]
+    table = ax.table(cellText=table_data, colLabels=efficiency.columns, loc='center', cellLoc='center')
+    table.auto_set_font_size(False); table.set_fontsize(11); table.scale(1.1, 2.2)
+    plt.title("RQ2: Efficiency Components (Averages)", fontsize=14, fontweight='bold', pad=30)
+    plt.savefig(os.path.join(PLOTS_DIR, "RQ2_Efficiency.png"), dpi=200, bbox_inches='tight')
 
-# ===== RQ2: Efficiency (Speed Metrics) =====
-fig, axes = plt.subplots(1, 2, figsize=(14, 5))
+def plot_rq3(run_summary):
+    """RQ3: Comparison - Bar chart per target (Slide 15 Style)"""
+    comp = run_summary.groupby(['target_short', 'setup'])['captured_failures'].mean().unstack()
+    comp.plot(kind='bar', figsize=(12, 7), width=0.8)
+    plt.title("RQ3: Baseline Comparison (Mean Crashes per Target)", fontsize=16, fontweight='bold', pad=20)
+    plt.ylabel("Mean Captured Failures"); plt.xticks(rotation=20, ha='right')
+    plt.legend(title="Setup", bbox_to_anchor=(1.02, 1), loc='upper left')
+    plt.grid(True, axis='y', alpha=0.3)
+    plt.tight_layout()
+    plt.savefig(os.path.join(PLOTS_DIR, "RQ3_Comparison.png"), dpi=200, bbox_inches='tight')
 
-# Time to first failure vs total iterations
-axes[0].scatter(run_summary['total_iterations'], 
-               run_summary['time_to_first_failure_seconds'],
-               s=100, alpha=0.6, c=run_summary['captured_failures'], cmap='viridis')
-axes[0].set_xlabel('Total Iterations')
-axes[0].set_ylabel('Time to First Failure (seconds)')
-axes[0].set_title('RQ2: Efficiency - Time to First Failure')
-axes[0].grid(True, alpha=0.3)
+def plot_rq4(run_summary):
+    """RQ4: Stability - Campaign-wise (Slide 20 Style)"""
+    targets = run_summary['target_short'].dropna().unique()
+    for target in targets:
+        target_df = run_summary[run_summary['target_short'] == target]
+        for setup in target_df['setup'].unique():
+            sdf = target_df[target_df['setup'] == setup].sort_values('start_time')
+            if len(sdf) < 2: continue
+            sessions = [f"Session #{i+1}" for i in range(len(sdf))]
+            x = np.arange(len(sessions))
+            fig, ax1 = plt.subplots(figsize=(10, 6))
+            ax1.bar(x - 0.17, sdf['captured_failures'], 0.35, label='Unique Crashes', color='tab:red', alpha=0.7)
+            ax1.set_ylabel('# Unique Crashes', color='tab:red', fontweight='bold')
+            ax2 = ax1.twinx()
+            ax2.bar(x + 0.17, sdf['unique_behaviors'], 0.35, label='Interesting Tests', color='tab:blue', alpha=0.7)
+            ax2.set_ylabel('# Interesting Tests', color='tab:blue', fontweight='bold')
+            ax1.set_xticks(x); ax1.set_xticklabels(sessions)
+            plt.title(f"RQ4: Stability - {setup} (Target: {target})", fontweight='bold')
+            plt.savefig(os.path.join(PLOTS_DIR, f"RQ4_Stability_{target}_{setup.replace('/','_')}.png"), dpi=200)
 
-# Throughput bar chart
-for idx, row in run_summary.iterrows():
-    axes[1].bar(idx, row['throughput_exec_per_sec'], label=row['mutator'])
-axes[1].set_ylabel('Throughput (executions/sec)')
-axes[1].set_title('RQ2: Efficiency - Execution Throughput')
-axes[1].grid(True, alpha=0.3, axis='y')
+def main():
+    per_seed, run_summary = _load_data()
+    plot_rq1(per_seed)
+    plot_rq2(run_summary) # Restore RQ2 call
+    plot_rq3(run_summary)
+    plot_rq4(run_summary)
+    print("Done. All RQ plots (1-4) saved to logs/plots/")
 
-plt.tight_layout()
-plt.savefig("general_fuzzers/logs/plots/RQ2_efficiency.png", dpi=150)
-print("✓ Saved: RQ2_efficiency.png")
-plt.close()
-
-# ===== RQ3: Baseline Comparison =====
-fig, ax = plt.subplots(figsize=(12, 6))
-
-# Compare mutators/targets
-comparison_data = run_summary.groupby(['target', 'mutator']).agg({
-    'captured_failures': 'mean',
-    'time_to_first_failure_seconds': 'mean',
-    'throughput_exec_per_sec': 'mean'
-}).reset_index()
-
-x = range(len(comparison_data))
-width = 0.25
-
-ax.bar([i - width for i in x], comparison_data['captured_failures'], 
-      width, label='Failures', alpha=0.8)
-ax.bar(x, comparison_data['time_to_first_failure_seconds'], 
-      width, label='Time to 1st Failure (s)', alpha=0.8)
-ax.bar([i + width for i in x], comparison_data['throughput_exec_per_sec']/10,  # Scale down for visibility
-      width, label='Throughput (exec/s) /10', alpha=0.8)
-
-ax.set_ylabel('Value')
-ax.set_title('RQ3: Baseline Comparison - Mutators & Targets')
-ax.set_xticks(x)
-ax.set_xticklabels([f"{row['target'].split('/')[-1][:15]} ({row['mutator']})" 
-                     for _, row in comparison_data.iterrows()], rotation=45, ha='right')
-ax.legend()
-ax.grid(True, alpha=0.3, axis='y')
-
-plt.tight_layout()
-plt.savefig("general_fuzzers/logs/plots/RQ3_comparison.png", dpi=150)
-print("✓ Saved: RQ3_comparison.png")
-plt.close()
-
-# ===== RQ4: Stability (Mean & Std Dev) =====
-fig, axes = plt.subplots(1, 2, figsize=(14, 5))
-
-stability_data = run_summary.groupby(['target', 'mutator']).agg({
-    'captured_failures': ['mean', 'std'],
-    'time_to_first_failure_seconds': ['mean', 'std']
-}).reset_index()
-
-configs = [f"{row[1].split('/')[-1][:12]} ({row[2]})" 
-          for _, row in stability_data.iterrows()]
-
-# Failures stability
-failures_mean = stability_data['captured_failures']['mean']
-failures_std = stability_data['captured_failures']['std'].fillna(0)
-axes[0].bar(range(len(configs)), failures_mean, yerr=failures_std, 
-           capsize=5, alpha=0.7, color='steelblue')
-axes[0].set_ylabel('Captured Failures')
-axes[0].set_title('RQ4: Stability - Failures (Mean ± Std)')
-axes[0].set_xticks(range(len(configs)))
-axes[0].set_xticklabels(configs, rotation=45, ha='right')
-axes[0].grid(True, alpha=0.3, axis='y')
-
-# Time to first failure stability
-ttff_mean = stability_data['time_to_first_failure_seconds']['mean']
-ttff_std = stability_data['time_to_first_failure_seconds']['std'].fillna(0)
-axes[1].bar(range(len(configs)), ttff_mean, yerr=ttff_std, 
-           capsize=5, alpha=0.7, color='coral')
-axes[1].set_ylabel('Time to First Failure (seconds)')
-axes[1].set_title('RQ4: Stability - TTFF (Mean ± Std)')
-axes[1].set_xticks(range(len(configs)))
-axes[1].set_xticklabels(configs, rotation=45, ha='right')
-axes[1].grid(True, alpha=0.3, axis='y')
-
-plt.tight_layout()
-plt.savefig("general_fuzzers/logs/plots/RQ4_stability.png", dpi=150)
-print("✓ Saved: RQ4_stability.png")
-plt.close()
-
-print("\n✓ All plots saved to: general_fuzzers/logs/plots/")
-print(f"\nData Summary:")
-print(f"  Total runs: {len(run_summary)}")
-print(f"  Total seeds tested: {len(per_seed)}")
-print(f"\nRun Summary Statistics:")
-print(run_summary[['target', 'mutator', 'captured_failures', 'time_to_first_failure_seconds', 'throughput_exec_per_sec']].to_string())
+if __name__ == "__main__":
+    main()
