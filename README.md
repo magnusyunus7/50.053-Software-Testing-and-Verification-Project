@@ -304,16 +304,65 @@ The IPv4 and IPv6 parser binaries are located at `IPv4-IPv6-parser/IPv4-IPv6-par
 
 ### Prerequisites
 
-Install all dependencies:
+The fuzzer targets Linux binaries for Cidrize and the IPv4/IPv6 parsers, so those targets must be run inside a Linux environment. On macOS or native Linux this works directly. On Windows, use WSL (Windows Subsystem for Linux) as described below.
+
+**Python version:** Python 3.11 is required. Other versions may work but have not been tested.
+
+### Setting up on Windows (WSL)
+
+Open PowerShell as Administrator and install WSL:
+
+```powershell
+wsl --install
+```
+
+This installs Ubuntu by default. Once the installation is complete, open the Ubuntu terminal from the Start menu. All commands from this point onward should be run inside that WSL terminal, not in PowerShell or CMD.
+
+Navigate to your project directory from inside WSL. If your project lives on the Windows C drive, it is accessible under `/mnt/c/`:
+
+```bash
+cd "/mnt/c/Users/<your-username>/path/to/STV_Grp4"
+```
+
+Install Python 3.11 inside WSL if it is not already present:
+
+```bash
+sudo apt update && sudo apt install python3.11 python3.11-venv python3.11-pip -y
+```
+
+Create and activate a virtual environment:
+
+```bash
+python3.11 -m venv .venv
+source .venv/bin/activate
+```
+
+### Setting up on macOS or Linux
+
+Make sure Python 3.11 is installed. On macOS with Homebrew:
+
+```bash
+brew install python@3.11
+```
+
+Create and activate a virtual environment:
+
+```bash
+python3.11 -m venv .venv
+source .venv/bin/activate
+```
+
+### Installing dependencies (all platforms)
+
+With the virtual environment active, install all dependencies:
 
 ```bash
 pip install -r requirements.txt
 ```
 
-You also need the ANTLR4 tool installed and available on your PATH for the `AntlrMutator` to work:
+You also need the ANTLR4 command-line tool available on your PATH for the `AntlrMutator` to compile grammars at runtime. It is included in `requirements.txt` as `antlr4-tools`, so it will be installed automatically. If you need to install it manually:
 
 ```bash
-# On macOS/Linux with pip
 pip install antlr4-tools
 ```
 
